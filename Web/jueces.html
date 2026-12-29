@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+  <link rel="icon" href="data:," />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Jueces · Cada uno hacía lo que bien le parecía</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #111b26; color: ivory; font: 16px system-ui, sans-serif; overflow: hidden; user-select: none; touch-action: none; }
+    canvas { display: block; }
+    header, footer, nav, #touch, #carta, #velo, #tarea { position: absolute; z-index: 1; }
+    #velo { inset: 0; background: #05080d; opacity: 1; pointer-events: none; z-index: 0; }
+    header { top: 4%; left: 4%; max-width: min(340px, 46%); text-shadow: 0 2px 6px black; pointer-events: none; }
+    header b { color: #ffda90; font: 600 14px system-ui, sans-serif; }
+    h1, h2 { font: clamp(20px, 2.6vw, 30px) Georgia, serif; margin: 4px 0; text-wrap: balance; }
+    #nota { margin-top: 10px; padding: 9px 13px; font: 14px/1.45 system-ui, sans-serif; color: #f3ead9; text-shadow: none; background: #101924cc; border-radius: 4px; }
+    #nota:empty { display: none; }
+    nav { right: 4%; top: 4%; display: flex; gap: 8px; z-index: 2; } /* also above the cards */
+    button, select, a.boton { background: #102030eb; color: ivory; border: 1px solid #d9b575; padding: 10px 16px; border-radius: 4px; font: inherit; cursor: pointer; text-decoration: none; }
+    button:hover, a.boton:hover { background: #704c32; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #ffda90; outline-offset: 2px; }
+    footer { bottom: 3%; width: 100%; text-align: center; padding: 0 12px; pointer-events: none; }
+    footer button, footer input { pointer-events: auto; }
+    #texto { font: clamp(16px, 2.4vh, 22px)/1.45 Georgia, serif; margin: 10px auto; padding: 12px 16px; max-width: 660px; max-height: 32vh; overflow: auto; background: #0a1019e8; border-radius: 4px; text-wrap: balance; }
+    #texto b { display: block; color: #ffda90; font: 600 13px system-ui, sans-serif; margin-bottom: 3px; }
+    #texto i { display: block; margin-top: 6px; font: 15px/1.4 system-ui, sans-serif; color: #cfd8e2; }
+    #barra input { display: block; width: min(65vw, 540px); margin: 6px auto; accent-color: #e6ba72; }
+    #barra button { margin: 3px; padding: 8px 14px; }
+    #carta { inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; padding: 24px; background: #0a1019b8; }
+    #carta h2 { font-size: clamp(26px, 4.4vw, 46px); max-width: 18em; }
+    #carta p { max-width: 34em; line-height: 1.55; font-size: 18px; text-wrap: pretty; }
+    #carta div { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    #tarea { left: 50%; bottom: 5%; transform: translateX(-50%); width: min(620px, 94%); text-align: center; padding: 12px 16px; background: #0a1019e8; border-radius: 4px; }
+    #tarea p { margin: 0 0 8px; font: 17px/1.4 Georgia, serif; }
+    #tarea progress { width: 70%; accent-color: #edbb67; display: block; margin: 6px auto; }
+    #tarea small { display: block; opacity: 0.85; margin-top: 8px; }
+    #fuerzas { display: flex; justify-content: center; gap: 5px; margin-bottom: 8px; }
+    #fuerzas i { width: 30px; height: 9px; border: 1px solid #d9b575; border-radius: 2px; background: #c4472f; }
+    #fuerzas i.vacia { background: transparent; opacity: 0.6; }
+    #herida { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, #7c0f0acc); }
+    #touch { bottom: 26%; left: 4%; display: none; grid-template: repeat(2, 48px) / repeat(3, 48px); gap: 6px; }
+    #touch button { padding: 0; }
+    #touch.solo { display: none; }
+    #tarea.compacta { bottom: 2%; padding: 7px 12px; background: #0a1019c4; }
+    #tarea.compacta p { margin: 0 0 4px; font-size: 15px; }
+    #tarea.compacta button { padding: 6px 10px; font-size: 14px; }
+    #tarea.compacta small { font-size: 12px; margin-top: 5px; }
+    #sigilo[aria-pressed="true"] { background: #704c32; }
+    #mapa { position: absolute; z-index: 1; right: 4%; top: calc(4% + 58px); height: min(60vh, 540px); aspect-ratio: 0.52; border: 1px solid #d9b575; border-radius: 4px; box-shadow: 0 4px 18px #0008; pointer-events: none; }
+    #mapa.grande { height: min(74vh, 640px); aspect-ratio: 0.5; }
+    #anos { position: absolute; z-index: 1; inset: auto 0 16%; text-align: center; pointer-events: none; text-shadow: 0 3px 18px #000, 0 0 4px #000; font-family: Georgia, serif; }
+    #anos b { display: block; font-size: clamp(44px, 9vw, 104px); font-weight: 400; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    #anos span { font-size: clamp(18px, 2.6vw, 28px); color: #ffda90; }
+    [hidden] { display: none !important; }
+    dialog { background: #102030; color: ivory; border: 1px solid #d9b575; border-radius: 6px; width: min(760px, 94%); max-height: 86vh; overflow: auto; user-select: text; }
+    dialog::backdrop { background: #030d1bbb; }
+    dialog label { display: inline-block; margin: 6px 18px 6px 0; }
+    dialog ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+    dialog ol button { width: 100%; height: 100%; text-align: left; }
+    dialog ol small { display: block; opacity: 0.8; margin-top: 2px; }
+    dialog ol button[aria-current="true"] { background: #704c32; }
+    @media (pointer: coarse), (max-width: 760px) {
+      #touch { display: grid; }
+      #tarea small { display: none; }
+    }
+    @media (max-width: 760px) {
+      header { top: 66px; max-width: 92%; }
+      #nota { font-size: 13px; }
+      nav { top: 10px; }
+      #mapa { height: 34vh; top: 62px; right: 10px; }
+      #mapa.grande { height: 46vh; }
+      nav button { padding: 9px 12px; }
+      #touch { bottom: 34%; }
+    }
+  </style>
+  <div id="velo"></div>
+  <header>
+    <b id="cita">Jueces</b>
+    <h1 id="titulo"></h1>
+    <aside id="nota" aria-live="polite"></aside>
+  </header>
+  <nav>
+    <button id="menu">Capítulos</button>
+    <button id="opciones">Ajustes</button>
+    <button id="pantalla" title="Pantalla completa (F)" aria-label="Pantalla completa">⛶</button>
+  </nav>
+  <footer id="pelicula" hidden>
+    <div id="texto" hidden></div>
+    <div id="barra">
+      <input type="range" id="tiempo" aria-label="Posición en el capítulo" min="0" max="100" step=".05" value="0" />
+      <button id="antes">Versículo anterior</button>
+      <button id="pausa">Pausa</button>
+      <button id="despues">Versículo siguiente</button>
+      <button id="saltar" hidden>Omitir capítulo (E)</button>
+    </div>
+  </footer>
+  <canvas id="mapa" role="img" aria-label="Mapa de la tierra" hidden></canvas>
+  <div id="anos" aria-live="off" hidden><b></b><span></span></div>
+  <section id="tarea" hidden>
+    <div id="fuerzas" role="img" hidden></div>
+    <p id="orden" aria-live="polite"></p>
+    <progress id="avance" max="1" value="0" hidden></progress>
+    <button id="usar" disabled>Acércate</button>
+    <button id="cubrir" hidden>Cubrirse (Espacio)</button>
+    <button id="saltarse" hidden>Saltar (Espacio)</button>
+    <button id="sigilo" aria-pressed="true" hidden>Sigilo (C)</button>
+    <button id="ir">Ir</button>
+    <button id="dejar">Omitir misión</button>
+    <small id="teclas">WASD o flechas para caminar, Mayús para correr, E para actuar, clic derecho y arrastrar para mirar</small>
+  </section>
+  <div id="touch" hidden>
+    <span></span><button data-key="KeyW" aria-label="Adelante">▲</button><span></span>
+    <button data-key="KeyA" aria-label="Izquierda">◀</button><button data-key="KeyS" aria-label="Atrás">▼</button><button data-key="KeyD" aria-label="Derecha">▶</button>
+  </div>
+  <section id="carta">
+    <h2 id="cartaTitulo">Preparando la escena…</h2>
+    <p id="cartaTexto"></p>
+    <div id="cartaBotones"></div>
+  </section>
+  <dialog id="indice">
+    <form method="dialog" style="text-align: right"><button>Cerrar</button></form>
+    <h2>El libro de los Jueces</h2>
+    <ol id="lista"></ol>
+    <a class="boton" href="index.html">Ir al libro de Job</a>
+  </dialog>
+  <dialog id="ajustes" aria-labelledby="ajustesTitulo">
+    <form method="dialog" style="text-align: right"><button>Cerrar</button></form>
+    <h2 id="ajustesTitulo">Ajustes</h2>
+    <label><input id="subtitulos" type="checkbox" /> Mostrar subtítulos</label>
+    <label>Idioma de los subtítulos <select id="idioma"><option value="es">Español (BLL)</option><option value="en">English (WEB)</option></select></label>
+    <p>Las voces de Jueces están grabadas en español.</p>
+    <label><input id="conMisiones" type="checkbox" /> Jugar las misiones y las batallas</label>
+    <label><input id="conNombres" type="checkbox" /> Mostrar el nombre sobre cada personaje</label>
+    <label><input id="conMapa" type="checkbox" /> Mostrar el minimapa de las tierras y conquistas</label>
+  </dialog>
+  <div id="herida"></div>
+  <script type="importmap">
+    { "imports": { "three": "../node_modules/three/build/three.module.js", "three/addons/": "../node_modules/three/examples/jsm/" } }
+  </script>
+  <script type="module" src="jueces.js"></script>
+</html>

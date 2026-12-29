@@ -51,10 +51,11 @@ class Campaign(TestCase):
             self.assertIsNone(bundle.testzip())
             self.assertTrue(bundle.getinfo("Uz-Job/uz-linux").external_attr >> 16 & 0o111)
             for source in WEB.iterdir():
-                if source.suffix in (".glb",".mp3",".json",".png") or source.name in ("effects.js","uz.js","parables.js","visions.js","discourses.js","leviatan.js","arroyo.js"):
+                if source.suffix in (".glb",".mp3",".json",".png") or source.name in ("effects.js","uz.js","parables.js","visions.js","discourses.js","leviatan.js","arroyo.js") or source.name.startswith("jueces") and source.suffix == ".js":
                     self.assertEqual(bundle.read("Uz-Job/Web/"+source.name),source.read_bytes())
             self.assertNotIn("Uz-Job/Web/tasks.json",bundle.namelist())
             for name, old, new in [("index.html",b"../node_modules/three/",b"./vendor/three/"),
+                                   ("jueces.html",b"../node_modules/three/",b"./vendor/three/"),
                                    ("game.js",b"../Docs/Cuaderno.md",b"./Docs/Cuaderno.md")]:
                 self.assertEqual(bundle.read("Uz-Job/Web/"+name),(WEB/name).read_bytes().replace(old,new))
 

@@ -390,3 +390,20 @@ for character_name in figures.CAST:
     if not wanted or character_name in wanted:
         export_character(character_name, lambda n=character_name: build_human(n))
 fauna_props.build_all(wanted)
+
+
+def export_gestures():
+    """Web/Gestos.glb: the shared skeleton with the clips of figures.story_clips and no mesh."""
+    op.wm.read_factory_settings(use_empty=True)
+    b.context.scene.render.fps = 30
+    b.context.scene.render.fps_base = 1.0
+    arm_obj = build_armature("Gestos", figures.SPECS)
+    push_nla_clips(arm_obj, figures.human_clips(arm_obj, "Gestos", write_action, retarget_bvh_to_human, root))
+    b.context.preferences.filepaths.save_version = 0
+    op.wm.save_as_mainfile(filepath=str(root / "Art/Gestos.blend"))
+    op.export_scene.gltf(filepath=str(root / "Web/Gestos.glb"), export_format="GLB", export_yup=True, export_animations=True,
+                         export_animation_mode="NLA_TRACKS", export_def_bones=True)
+
+
+if not wanted or "Gestos" in wanted:
+    export_gestures()

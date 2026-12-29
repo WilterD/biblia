@@ -17,3 +17,6 @@ Mapa de la Tierra basado en [Natural Earth, Land 1:110m](https://www.naturaleart
 
 ## Job en inglés
 [World English Bible](https://ebible.org/Scriptures/engwebp_vpl.zip), dominio público, eBible.org. Síntesis local con Piper y los modelos [Ryan low](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ryan/low) y [Lessac low](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/low). Los tiempos en inglés se convierten al reloj de la puesta en escena BLL por versículo. Las voces son sintéticas. Los modelos de voz no se distribuyen con el juego.
+
+## Jueces
+Texto íntegro de la BLL y subtítulos de la World English Bible, ambos de dominio público y descargados de eBible.org. Las voces usan los mismos modelos de Piper que Job. Algunos personajes comparten modelo con otro tono y otro ritmo. El grito de Adoni-bezec (`Grito.mp3`) parte de una vocal sintetizada con la misma voz del personaje y procesada con `Tools/grito.py`. Las notas de escena, los textos de las misiones y sus diálogos son de este proyecto. Los dioses y la zorra son modelos propios (`Art/dioses.py`, `Art/beasts.py`); las piezas arqueológicas que siguen se citan en `Docs/Cuaderno.md`.

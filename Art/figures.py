@@ -33,6 +33,8 @@ CAST = {
     # Sabeans and Chaldeans (1:15, 1:17): covered faces, short tunics and a sword gripped in the right fist.
     "Saqueador": dict(cloth="b39a7c", trim="6d5a48", under="6d5a48", skin="8a5533", hair="17100c", beard=0, head="keffiyeh",
                       hem=.40, cape=False, brow=1.7, veil="cdbb9f", masked=True, holds="sword"),
+    "Soldado": dict(cloth="b39a7c", trim="6d5a48", under="6d5a48", skin="8a5533", hair="17100c", beard=.020, head="keffiyeh",  # the armies of Judges: the raider with his face uncovered
+                    hem=.40, cape=False, brow=1.3, veil="cdbb9f", holds="sword"),
     "Mensajero": dict(cloth="8b7351", trim="5a3a22", under="8b7351", skin="9b5f37", hair="2b1a10", beard=.018, head="band",
                       hem=.42, cape=False),
     "Hijo": dict(cloth="b5702f", trim="274a63", under="e6d8b8", skin="ad7042", hair="2a180f", beard=.008, head="curls",
@@ -693,13 +695,6 @@ def sculpt_human(name, arm):
             s.cut(CLOTH, np.stack(O), frayed(np.stack(C), np.stack(K)), np.stack(K), shawl, False, flip=True)
         else:
             s.loft(CLOTH, np.stack(R), np.stack(C), shawl, not open_front, morphs={"Rip": np.stack(O)} if rends else None, flip=True)
-        if not rent:
-            def clasp(p):
-                """The brooch goes with its side of the mantle."""
-                return {"Rip": p + mantle(torn_open(np.array(-.27), -1.0, 1.418), np.array(1.418), 1, .012)
-                        - mantle(np.array(-.27), np.array(1.418), 1)} if rends else None
-            s.ball(GOLD, (-.075, -.158 if not fem else -.155, 1.418), (.021, .008, .021), rgb("d99a35"), {"chest": 1.0}, 14, 8, clasp)
-            s.ball(("Gema", .15, 0, 0), (-.075, -.166 if not fem else -.163, 1.418), (.010, .006, .010), trim, {"chest": 1.0}, 10, 6, clasp)
 
     # ---- arms -------------------------------------------------------------
     for side, tag in ((-1, "R"), (1, "L")):
@@ -887,7 +882,7 @@ def lerp(a, c, t):
 def human_clips(arm, name, write, retarget, root):
     P = Poser(arm)
     divine = name == "Gloria"
-    fem = CAST[name].get("female", False)
+    fem = CAST.get(name, {}).get("female", False)
 
     def clip(title, frames, fn):
         def sample(f, f0, f1):
@@ -951,6 +946,8 @@ def human_clips(arm, name, write, retarget, root):
         return P.solve(t, (.022 * w, 0, -.012 - .004 * cos(2 * a)), limbs=legs() + arms)
 
     clips = []
+    if name == "Gestos":
+        return story_clips(P, clip, keyed, hand, legs, breath, stand, hang)
     if divine:
         def presence(a, u):
             t = breath(a, 1.6)
@@ -985,8 +982,7 @@ def human_clips(arm, name, write, retarget, root):
         t["hips"] = (0, .02, .05)
         t["neck"] = (.10, 0, 0)
         t["head"] = (.16 + .02 * sin(a), .05, .05 * sin(a))
-        arms = [hand(-1, (-.085, -.205, 1.435 + .003 * sin(a)), (.42, .12, .9), (-.6, -.1, -1)),
-                hand(1, (-.02, -.225, 1.165), (-1, -.05, .05), (1, .2, -.6))]
+        arms = [hand(1, (.075 + .004 * sin(a), -.225, 1.055), (-.93, -.20, -.10), (1, .30, -.42)), hand(-1, (-.060 + .004 * sin(a), -.268, 1.050), (.92, -.10, -.16), (-1, .30, -.42))]
         return P.solve(t, (.015, 0, -.014), limbs=legs() + arms)
     clips.append(clip("Contemplate", 121, contemplate))
 
@@ -1383,7 +1379,7 @@ def human_clips(arm, name, write, retarget, root):
             dict(turn=dict(hips=(.94, .10, -.12), spine=(.32, 0, -.06), chest=(.22, 0, -.06), head=(.24, 0, -.10)), shift=(.04, -.06, -.61),
                  hands={1: (.16, -.36, .28), -1: (-.20, -.48, .08)}, feet={1: (LEG + .03, .28, .46), -1: (-LEG, .32, .10)})])
         clips.append(clip("Snared", 91, snared))
-    if name == "Saqueador":
+    if name in ("Saqueador", "Soldado"):
         # The sword is a rigid part of the fist, so the wrist leads it: guard, wind up over the shoulder,
         # step in with the whole body behind the cut, follow through across the hip and recover.
         ready = dict(turn=dict(hips=(.08, 0, .16), spine=(.10, 0, .04), chest=(.05, 0, .06), head=(-.08, 0, -.20)), shift=(0, .01, -.085),
@@ -1508,3 +1504,461 @@ def human_clips(arm, name, write, retarget, root):
             return P.solve(t, (0, -.05 * down, -.012 - .09 * down), limbs=legs((LEG, .10 * down, .08), (-LEG, -.02 - .16 * down, .08)) + arms)
         clips += [clip("Accuse", 121, accuse), clip("Tempt", 181, tempt), clip("Strike", 76, strike)]
     return clips
+
+
+def story_clips(P, clip, keyed, hand, legs, breath, stand, hang):
+    """Gestures for any member of the cast: every human shares SPECS, so Web/Gestos.glb carries bones and no mesh.
+    Forward is -y. Feet that carry weight travel back at constant speed, so a mover at that speed does not slide."""
+    pair = (1, -1)
+
+    def gait(a, stride, lift, wide=LEG, phase=0.0):
+        """Ankles of a walk in place: planted for half of the cycle, swinging forward in the other half."""
+        out = []
+        for q in pair:
+            c = ((a / (2 * pi)) + phase + (.5 if q < 0 else 0)) % 1
+            if c < .5:
+                y, z = -stride + 4 * stride * c, 0
+            else:
+                w = (c - .5) * 2
+                y, z = stride * cos(pi * w), lift * sin(pi * w)
+            out.append((q * wide, y, .08 + z))
+        return out
+
+    def push(a, u):  # 24:11, 16:21, 16:3: the whole body leans on a beam at chest height
+        t = breath(2 * a)
+        t.update(hips=(.30, 0, .03 * sin(a)), spine=(.20, 0, 0), chest=(.10, 0, -.03 * sin(a)), neck=(-.10, 0, 0), head=(-.22, 0, 0))
+        arms = [hand(q, (q * .20, -.66, 1.17), (0, -.6, .8), (q, .1, -.7)) for q in pair]
+        return P.solve(t, (.012 * sin(a), .02, -.085 - .012 * cos(2 * a)), limbs=legs(*gait(a, .24, .10)) + arms)
+
+    def tread(a, u):  # 24:11, 9:27: knees high in the vat, arms open for balance
+        l, r = max(0, sin(a)), max(0, -sin(a))
+        t = breath(2 * a)
+        t.update(hips=(.05, .05 * sin(a), 0), spine=(.08, -.04 * sin(a), 0), head=(.20, .03 * sin(a), .08 * sin(a)))
+        arms = [hand(q, (q * (.47 + .03 * sin(a)), -.20, 1.17 + q * .07 * sin(a)), (q * .5, -.5, .1), (q * .6, .5, -.8)) for q in pair]
+        feet = [(LEG, -.02 - .13 * l, .08 + .25 * l), (-LEG, -.02 - .13 * r, .08 + .25 * r)]
+        return P.solve(t, (-.035 * sin(a), 0, -.03 - .02 * cos(2 * a)), limbs=legs(*feet) + arms)
+
+    def blow(a, u):  # the ram's horn at the lips: the right hand by the mouthpiece, the left one under the curve, and the chest fills
+        w = .5 - .5 * cos(2 * a)
+        t = dict(hips=(-.02, 0, 0), spine=(-.04 - .02 * w, 0, 0), chest=(-.07 - .05 * w, 0, 0), neck=(-.02, 0, 0), head=(-.06 - .03 * w, 0, .03 * sin(a)))
+        off = (0, 0, -.014)
+        eye, f, up, side = face(t, off)
+        lips = eye - .072 * up + .004 * f
+        arms = []
+        for q, y, z in ((-1, .10, .012), (1, .235, .085)):
+            grip, aim = lips + y * f + z * up, -q * .62 * side + .72 * up + .12 * f
+            arms.append(hand(q, grip - .088 * aim - .012 * up, tuple(aim), (q * .7, -.1, -1)))
+        return P.solve(t, off, limbs=legs((LEG, -.06, .08), (-LEG, .07, .08)) + arms)
+
+    def lift(a, u):  # torch, jar or sword held up in the right hand
+        t = breath(a)
+        t.update(chest=(-.05, .04, .05), head=(-.10, 0, -.05 + .05 * sin(a)))
+        arms = [hand(-1, (-.30 + .012 * sin(a), -.16, 1.80 + .012 * sin(2 * a)), (0, -.12, 1), (-1, .15, -.3)), hand(1, hang[1], (.05, -.25, -1))]
+        return P.solve(t, (.01 * sin(a), 0, -.014), limbs=legs((LEG + .02, -.08, .08), (-LEG - .02, .10, .08)) + arms)
+
+    def spear(a, u):  # shaft upright beside the body
+        t = breath(a)
+        t.update(hips=(0, .014 * sin(a), .02), head=(0, 0, .14 * sin(a)))
+        arms = [hand(-1, (-.34, -.24, 1.20), (.1, -1, .05), (-.8, .5, -.6)), hand(1, hang[1], (.05, -.25, -1))]
+        return P.solve(t, (.012 * sin(a), 0, -.012), limbs=legs() + arms)
+
+    def bound(a, u):  # wrists tied before the body
+        t = breath(a)
+        t.update(spine=(.08, 0, 0), chest=(.06, 0, 0), neck=(.10, 0, 0), head=(.20, 0, .05 * sin(a)))
+        arms = [hand(q, (q * .045, -.29, .985), (-q * .25, -.7, -.5), (q, .35, -.4)) for q in pair]
+        return P.solve(t, (.01 * sin(a), 0, -.02), limbs=legs() + arms)
+
+    def signal(a, u):  # 7:20: the horn in the right hand, at the lips; the torch in the left one, high and away from the face
+        t = breath(a)
+        fill = .5 + .5 * sin(2 * a)
+        t.update(chest=(-.10 - .05 * fill, 0, .04), neck=(-.05, 0, 0), head=(-.10, 0, .06))
+        arms = [hand(-1, (-.045, -.31, 1.50 + .006 * sin(a)), (-.6, -.6, .4), (-.6, .1, -.8)),
+                hand(1, (.46, -.20, 1.52 + .02 * sin(a)), (.2, -.3, 1), (.6, .4, -.8))]
+        return P.solve(t, (0, .01, -.02), limbs=legs() + arms)
+
+    def ready(a, u):  # 7:16: the horn in the right hand and the jar, with the torch inside it, on the left arm
+        t = breath(a)
+        t.update(chest=(0, 0, .02), head=(.04, .05 * sin(a), 0))
+        arms = [hand(-1, (-.27, -.24, 1.08 + .006 * sin(a)), (0, -.8, .5), (-.5, .7, -.4)),
+                hand(1, (.23, -.27, 1.17 + .006 * sin(a)), (-.3, -.8, .4), (.6, .5, -.6))]
+        return P.solve(t, (.006 * sin(a), 0, -.01), limbs=legs() + arms)
+
+    def spent(a, u):  # 4:17: he has run for his life; a hand on the thigh, the other on the chest, and he looks behind him
+        pant = .5 + .5 * sin(3 * a)
+        t = breath(3 * a, 1.6)
+        t.update(hips=(.16, 0, 0), spine=(.16 + .03 * pant, 0, 0), chest=(.10 - .05 * pant, 0, 0), neck=(-.10, .10 * sin(a), 0), head=(-.20, .42 * sin(a), 0))
+        arms = [hand(-1, (-.19, -.34, .80), (0, -.5, -.85), (-.85, .45, .1)), hand(1, (.05, -.40 - .01 * pant, 1.17), (-.9, .05, .35), (.8, -.1, -.6))]
+        return P.solve(t, (0, .05, -.05 - .01 * pant), limbs=legs((LEG + .03, -.07, .08), (-LEG - .03, .08, .08)) + arms)
+
+    def haul(a, u):  # 16:3: a load across the shoulders, held by its edges, while the legs walk
+        t = breath(2 * a)
+        t.update(hips=(.22, 0, .04 * sin(a)), spine=(.20, 0, 0), chest=(.16, 0, 0), neck=(-.12, 0, 0), head=(-.20, 0, 0))
+        arms = [hand(q, (q * .40, -.36, 1.47), (q * .2, .1, 1), (q * .8, -.3, -.7)) for q in pair]
+        return P.solve(t, (.015 * sin(a), .05, -.10 - .012 * cos(2 * a)), limbs=legs(*gait(a, .20, .09, LEG + .03)) + arms)
+
+    def brace(a, u):  # 16:29-30: a palm on each pillar, then he bows with all his might
+        effort, bow = float(ss(.10, .55, u)), float(ss(.55, .95, u))
+        tremble = .006 * sin(19 * a) * effort
+        t = dict(hips=(.08 * effort + .42 * bow, 0, 0), spine=(-.06 * effort + .34 * bow, 0, 0), chest=(-.10 * effort + .22 * bow, 0, 0),
+                 neck=(.05, 0, 0), head=(-.30 * effort * (1 - bow) + .40 * bow + .05, 0, 0))
+        # the palm stays flat on the stone, whose face is .545 away; only the body goes down
+        arms = [hand(q, (q * (.492 + .010 * effort) + .3 * tremble, -.05 - .05 * bow, 1.32 - .10 * bow), (q * .22, -.12, .97), (q * .5, .45, -.75)) for q in pair]
+        wide = .08 * effort
+        return P.solve(t, (tremble, .05 * bow, -.03 - .07 * effort - .10 * bow), limbs=legs((LEG + wide, -.06, .08), (-LEG - wide, .10, .08)) + arms)
+
+    down = {1: (LEG + .02, -.27, .08), -1: (-LEG - .01, .30, .10)}
+
+    def lap(a, u):  # 7:5-6: on one knee, eyes up, he brings the water to his mouth with the hand
+        sip = float(.5 - .5 * cos(a))
+        t = dict(hips=(.30 - .16 * sip, 0, 0), spine=(.34 - .22 * sip, 0, 0), chest=(.18 - .10 * sip, 0, 0), neck=(-.10, 0, 0), head=(-.18 + .12 * sip, 0, .12 * sin(a)))
+        arms = [hand(-1, lerp((-.16, -.60, .10), (-.06, -.36, 1.03), sip), lerp((.1, -.8, -.5), (.55, .2, .7), sip), (-1, -.1, -.2)),
+                hand(1, (.19, -.36, .60), (-.2, -.8, -.4), (1, .2, 0))]
+        return P.solve(t, (0, .02, -.40), limbs=legs(down[1], down[-1], pole=(0, -1, -.1), foot=(.25, 0, 0)) + arms)
+
+    def stoop(a, u):  # 7:6: both knees and both hands on the ground, the face in the water
+        t = dict(hips=(1.12, 0, 0), spine=(.30, 0, 0), chest=(.22 + .02 * sin(2 * a), 0, 0), neck=(.05, 0, 0), head=(.12 + .05 * sin(2 * a), 0, 0))
+        arms = [hand(q, (q * .24, -.62, .07), (0, -1, -.15), (q, .3, .2)) for q in pair]
+        feet = [(q * LEG, .42, .10) for q in pair]
+        return P.solve(t, (0, .26, -.47), limbs=legs(*feet, pole=(0, -1, -.4), foot=(.95, 0, 0)) + arms)
+
+    def hammer(a, u):  # 4:21, 6:26: on one knee, the right arm falls on what the left hand steadies
+        up = float(ss(0, .5, u) * (1 - ss(.52, .66, u)))
+        t = dict(hips=(.20 - .10 * up, 0, 0), spine=(.24 - .22 * up, 0, -.10 * up), chest=(.12 - .10 * up, 0, -.14 * up), head=(.30, 0, .08))
+        arms = [hand(-1, lerp((-.07, -.50, .52), (-.26, -.12, 1.32), up), lerp((.2, -.9, -.2), (0, .1, 1), up), (-1, .2, 0)),
+                hand(1, (.07, -.50, .34), (-.2, -.7, -.6), (1, .2, .1))]
+        return P.solve(t, (0, .02, -.40), limbs=legs(down[1], down[-1], pole=(0, -1, -.1), foot=(.25, 0, 0)) + arms)
+
+    def sling(a, u):  # 20:16: the cord turns above the head
+        t = breath(a)
+        t.update(hips=(0, 0, -.16), chest=(-.04, .05 * sin(a), -.12), head=(0, 0, .26))
+        arms = [hand(-1, (-.24 + .07 * cos(a), -.10 + .07 * sin(a), 1.82), (.3 * cos(a), .3 * sin(a), 1), (-1, .2, -.2)), hand(1, (.30, -.48, 1.34), (.1, -1, .1), (1, .2, -.5))]
+        return P.solve(t, (0, 0, -.04), limbs=legs((LEG + .03, -.20, .08), (-LEG - .03, .18, .08)) + arms)
+
+    def dance(a, u):  # 11:34, 21:21: tambourine at the shoulder, light steps from side to side
+        s = sin(a)
+        t = breath(2 * a)
+        t.update(hips=(0, .06 * s, .16 * s), spine=(0, -.05 * s, -.06 * s), chest=(-.05, -.05 * s, -.10 * s), head=(-.06, .10 * s, .12 * s))
+        arms = [hand(q, (q * .30 + .05 * s, -.20, 1.66 + q * .10 * sin(2 * a)), (-q * .3, -.1, 1), (q, .1, -.5)) for q in pair]
+        l, r = max(0, s), max(0, -s)
+        return P.solve(t, (-.06 * s, 0, -.03 + .02 * cos(2 * a)), limbs=legs((LEG + .03, -.06 * l, .08 + .11 * l), (-LEG - .03, -.06 * r, .08 + .11 * r)) + arms)
+
+    def ride(a, u):  # astride a donkey: the root stands under the animal and the seat is 0.98 m high
+        t = breath(a)
+        t.update(hips=(-.04 + .02 * sin(2 * a), 0, 0), head=(0, 0, .10 * sin(a)))
+        arms = [hand(q, (q * .11, -.36, 1.20), (0, -1, -.1), (q, .3, -.4)) for q in pair]
+        return P.solve(t, (0, 0, .14 + .008 * sin(2 * a)), limbs=legs((.30, -.13, .47), (-.30, -.13, .47), pole=(0, -1, .1)) + arms)
+
+    def bear(a, u):  # something held before the chest with both forearms
+        t = breath(a)
+        t.update(spine=(-.04, 0, 0), head=(.10, 0, .05 * sin(a)))
+        arms = [hand(q, (q * .13, -.34, 1.13), (-q * .35, -.8, .15), (q, .4, -.6)) for q in pair]
+        return P.solve(t, (0, 0, -.014), limbs=legs() + arms)
+
+    def halt(a, u):  # open palm that stops or refuses
+        t = breath(a)
+        t.update(chest=(-.03, 0, .12), head=(-.02, 0, .07 * sin(a)))
+        arms = [hand(-1, (-.14, -.50, 1.36 + .01 * sin(a)), (0, -.2, 1), (-.7, .3, -.7)), hand(1, hang[1], (.05, -.25, -1))]
+        return P.solve(t, (0, .02, -.014), limbs=legs((LEG, .06, .08), (-LEG, -.10, .08)) + arms)
+
+    def lie(a, u):  # on his back, asleep or fallen, arms beside him
+        t = dict(hips=(-1.52, 0, 0), spine=(-.02 + .012 * sin(a), 0, 0), chest=(-.012 * sin(a), 0, 0), head=(.10, 0, .16))
+        arms = [hand(q, (q * .32, .42, .12), (q * .2, -1, 0), (q, .1, .5)) for q in pair]
+        feet = [(q * (LEG + .02), -.76, .10) for q in pair]
+        return P.solve(t, (0, .02, -.70), limbs=legs(*feet, pole=(0, -.2, 1), foot=(-1.35, 0, 0)) + arms)
+
+    def ears(a, u):  # Job 15:21: he shuts his ears and shrinks from the noise
+        flinch = .5 + .5 * sin(2 * a)
+        t = dict(hips=(.10, 0, .05 * sin(a)), spine=(.16 + .05 * flinch, 0, 0), chest=(.12, 0, 0), neck=(.10, 0, 0), head=(.14 + .06 * flinch, 0, .16 * sin(a)))
+        c, k = cos(.16 * sin(a)), sin(.16 * sin(a))
+        arms = [hand(q, (q * .150 * c + .20 * k, -.20 * c + q * .15 * k, 1.545 - .02 * flinch), (-q * .15, .35, .9), (q, -.45, -.25)) for q in pair]
+        return P.solve(t, (0, .03, -.06 - .02 * flinch), limbs=legs((LEG + .01, -.05, .08), (-LEG - .01, .06, .08)) + arms)
+
+    def stocks(a, u):  # Job 13:27: both ankles locked in the beam. He hauls at it, throws himself back, and gives up
+        pull = float(ss(.06, .20, u) * (1 - ss(.36, .46, u)))
+        arch = float(ss(.40, .52, u) * (1 - ss(.62, .76, u)))
+        spent = float(ss(.70, .84, u) * (1 - ss(.94, 1, u)))
+        shake = .010 * sin(30 * a) * (pull + .5 * arch)
+        bow = .30 + .42 * pull - .52 * arch + .34 * spent
+        t = breath(3 * a, 1.5)
+        t.update(hips=(-.12 + .30 * bow, 0, shake), spine=(.10 + .55 * bow, 0, .06 * arch + shake), chest=(.06 + .45 * bow + .02 * sin(3 * a), 0, .10 * arch),
+                 neck=(.04 + .16 * bow, 0, 0), head=(.10 + .22 * spent - .34 * arch - .18 * pull, 0, .10 * sin(a) + .16 * arch))
+        beam = [(q * .29, -.50, .37) for q in pair]
+        arms = []
+        for i, q in enumerate(pair):
+            wrist = lerp(lerp((q * .20, -.40, .42), beam[i], pull), (q * .34, .24, .10), arch)
+            arms.append(hand(q, wrist, lerp(lerp((0, -.9, -.3), (0, -.75, -.65), pull), (q * .3, .2, -1), arch), (q, .35, -.1)))
+        return P.solve(t, (.02 * sin(a) * arch + shake, .10 + .05 * pull + .02 * arch, -.735), limbs=legs((.17, -.575, .205), (-.17, -.575, .205), pole=(0, -.2, 1), foot=(-1.15, 0, 0)) + arms)
+
+    knelt = [(q * .15, .36, .075) for q in pair]
+
+    def pinned(a, u):  # Judges 1:6: on his knees, both hands held down on the block
+        w = sin(a)
+        t = dict(hips=(.46, 0, .05 * w), spine=(.30 + .03 * w, 0, .05 * w), chest=(.14, 0, -.04 * w), neck=(-.12, 0, 0), head=(-.20 + .08 * sin(2 * a), .05 * w, .16 * sin(2 * a + 1)))
+        arms = [hand(q, (q * .15, -.60, .505), (-q * .12, -1, -.05), (q, .3, .2)) + (aligned((-q * .12, -1, -.05), (-q, .1, 0), (0, 0, -1), (0, -1, 0)),) for q in pair]  # palms down, thumbs inwards
+        return P.solve(t, (.02 * w, .14, -.42), limbs=legs(*knelt, pole=(0, -1, -.25), foot=(.95, 0, 0)) + arms)
+
+    def scream(a, u):  # the head goes back, both hands come to the chest and everything trembles
+        q3 = .008 * sin(17 * a)
+        t = dict(hips=(-.06, 0, q3), spine=(-.16 + q3, 0, .03 * sin(a)), chest=(-.20, 0, .04 * sin(a)), neck=(-.14, 0, 0), head=(-.36 + .04 * sin(2 * a), 0, .10 * sin(a)))
+        arms = [hand(q, (q * .12 + q3, -.36, 1.02 + .02 * sin(a)), (-q * .45, -.35, .85), (q, .2, -.7)) for q in pair]
+        return P.solve(t, (q3, .06, -.40), limbs=legs(*knelt, pole=(0, -1, -.25), foot=(.95, 0, 0)) + arms)
+
+    def pinned_feet(a, u):  # sitting back on his hands with both heels held on the block
+        w = sin(a)
+        t = dict(hips=(-.42, 0, .04 * w), spine=(.06, 0, .05 * w), chest=(.05, 0, -.03 * w), neck=(.14, 0, 0), head=(.10 + .06 * sin(2 * a), 0, .18 * w))
+        arms = [hand(q, (q * .36, .50, .09), (q * .3, .5, -.6), (q, .5, .2)) for q in pair]
+        return P.solve(t, (.015 * w, .10, -.735), limbs=legs((.13, -.58, .555), (-.13, -.58, .555), pole=(0, -.3, 1), foot=(-1.0, 0, 0)) + arms)
+
+    def maimed(a, u):  # curled on the ground around his own hands, rocking
+        rock = sin(a)
+        t = dict(hips=(.10 + .05 * rock, 0, .05), spine=(.36 + .05 * rock, 0, .06), chest=(.30, 0, 0), neck=(.12, 0, 0), head=(.18 - .10 * rock, .06, .10 * sin(2 * a)))
+        arms = [hand(q, (q * .07, -.30, .56 + .012 * sin(5 * a)), (-q * .55, .10, .7), (q, .1, -.5)) for q in pair]
+        return P.solve(t, (0, .06, -.715), limbs=legs((.17, -.50, .085), (-.15, -.44, .085), pole=(0, -.35, 1)) + arms)
+
+    def dying(a, u):  # Judges 9:54: thrown on the ground with a broken head, propped on one arm; the head sinks and comes back
+        g, w = sin(2 * a), sin(a)
+        t = dict(hips=(-.36, 0, .05), spine=(.10 + .05 * g, 0, .12 + .02 * w), chest=(.08 - .05 * g, 0, .06), neck=(.14, 0, .08), head=(.16 + .13 * w, .04 * w, .20 + .10 * sin(a + 1)))
+        arms = [hand(1, (.40, .44, .09), (.3, .5, -.6), (1, .5, .2)), hand(-1, (-.07 + .006 * sin(9 * a), -.17, .50 + .015 * g), (.6, .1, .55), (-1, .1, -.4))]
+        return P.solve(t, (.01 * w, .08, -.735), limbs=legs((.18, -.60, .085), (-.15, -.47, .085), pole=(0, -.35, 1)) + arms)
+
+    # the blade goes up behind the shoulder and lands on something low before him at u = .5
+    chop = keyed([0, .30, .40, .50, .66, 1], [
+        dict(turn=dict(head=(.20, 0, 0)), hands={-1: (-.24, -.30, 1.05), 1: (.26, -.14, .98)}, aim={-1: (0, -1, .1)}),
+        dict(turn=dict(hips=(-.04, 0, -.10), spine=(-.08, 0, -.10), chest=(-.10, 0, -.18), head=(.24, 0, .20)), hands={-1: (-.26, -.04, 1.78), 1: (.24, -.30, 1.10)},
+             aim={-1: (0, -.2, 1)}, elbow={-1: (-1, -.3, -.2)}, feet={1: (LEG, -.22, .08), -1: (-LEG - .02, .16, .08)}),
+        dict(turn=dict(hips=(.20, 0, 0), spine=(.16, 0, 0), chest=(.10, 0, 0), head=(.20, 0, 0)), hands={-1: (-.18, -.46, 1.36)}, aim={-1: (0, -1, .2)}),
+        dict(turn=dict(hips=(.52, 0, .06), spine=(.34, 0, .06), chest=(.18, 0, .08), head=(.08, 0, 0)), shift=(0, .06, -.14), hands={-1: (-.10, -.56, .74), 1: (.26, -.28, .82)},
+             aim={-1: (.05, -.8, -.6)}, elbow={-1: (-1, .2, .1)}),
+        dict(hands={-1: (-.10, -.55, .76)}),
+        dict(turn=dict(hips=(.10, 0, 0), spine=(.10, 0, 0), chest=(.04, 0, 0), head=(.22, 0, 0)), shift=(0, 0, -.03), hands={-1: (-.26, -.26, .98), 1: (.28, -.10, .94)}, aim={-1: (0, -.6, -.7)})])
+
+    def parry(a, u):  # behind the shield: knees bent, left forearm across, the weapon ready at the hip
+        w = sin(a)
+        t = breath(a)
+        t.update(hips=(.10, 0, .22), spine=(.14, 0, .10), chest=(.08, 0, .16 + .01 * w), neck=(.04, 0, -.10), head=(.02, 0, -.34))
+        arms = [hand(1, (.10, -.44, 1.24 + .008 * w), (-.8, -.5, .25), (1, .1, -.5)), hand(-1, (-.36, -.02, 1.06), (.1, -.9, .2), (-.8, .8, -.3))]
+        return P.solve(t, (0, .02, -.13 + .006 * w), limbs=legs((LEG + .03, -.24, .08), (-LEG - .05, .20, .08)) + arms)
+
+    def crouch(a, u):  # Judges 3:26: low behind a parapet, one hand near the ground, the eyes over the edge
+        t = breath(a)
+        t.update(hips=(.52, 0, .04 * sin(a)), spine=(.26 + .012 * sin(a), 0, 0), chest=(.12, 0, 0), neck=(-.16, 0, 0), head=(-.40, 0, .20 * sin(a)))
+        arms = [hand(1, (.20, -.42, .52), (-.1, -.7, -.6), (1, .3, .1)), hand(-1, (-.24, -.40, .62), (.1, -.8, -.4), (-1, .4, .1))]
+        return P.solve(t, (0, .12, -.40), limbs=legs((LEG + .05, -.20, .08), (-LEG - .05, .16, .10), pole=(0, -1, -.05), foot=(.12, 0, 0)) + arms)
+
+    def sneak(a, u):  # the same body, walking: planted feet travel 0.72 m in each cycle
+        t = breath(2 * a)
+        t.update(hips=(.46, 0, .07 * sin(a)), spine=(.24, 0, -.04 * sin(a)), chest=(.12, 0, -.05 * sin(a)), neck=(-.14, 0, 0), head=(-.36, 0, .04 * sin(a)))
+        arms = [hand(q, (q * .25, -.34 - q * .09 * sin(a), .74), (-q * .1, -.9, -.2), (q, .5, -.1)) for q in pair]
+        return P.solve(t, (.014 * sin(a), .10, -.31 - .010 * cos(2 * a)), limbs=legs(*gait(a, .18, .09, LEG + .03), pole=(0, -1, -.05), foot=(.06, 0, 0)) + arms)
+
+    def climb(a, u):  # up a wall 0.34 m in front of him: each hold goes down 0.45 m under the hand and the opposite foot
+        t = dict(hips=(.05, .07 * sin(a), 0), spine=(-.04, -.05 * sin(a), 0), chest=(-.10, -.05 * sin(a), 0), neck=(-.10, 0, 0), head=(-.26, 0, .10 * sin(a)))
+        arms, feet = [], []
+        for q in pair:
+            c = (u + (.5 if q < 0 else 0)) % 1
+            down = c * 2 if c < .5 else 1 - float(ss(0, 1, (c - .5) * 2))
+            off = 0 if c < .5 else .10 * sin(pi * (c - .5) * 2)
+            arms.append(hand(q, (q * .22, -.31 + off, 1.86 - .45 * down), (0, -.35, 1), (q, .2, -.8)))
+            e = (c + .5) % 1
+            low = e * 2 if e < .5 else 1 - float(ss(0, 1, (e - .5) * 2))
+            back = 0 if e < .5 else .09 * sin(pi * (e - .5) * 2)
+            feet.append((q * .17, -.15 + back, .60 - .45 * low))
+        return P.solve(t, (.02 * sin(a), .02, -.03), limbs=legs(*feet, pole=(0, -1, .1), foot=(.10, 0, 0)) + arms)
+
+    def thrust(a, u):  # 3:21: the blade in his left hand, the right one holds the king. The clip is read by effort, not by time
+        k = float(ss(0, 1, u))
+        t = dict(hips=(.10 + .12 * k, 0, -.34 + .30 * k), spine=(.10 + .06 * k, 0, -.10 + .12 * k), chest=(.06, 0, -.14 + .20 * k), neck=(0, 0, .10), head=(.02, 0, .30 - .22 * k))
+        arms = [hand(1, (.10, -.30 - .20 * k, 1.06), (-.05, -1, .06), (1, .5, -.25)), hand(-1, (-.16, -.50, 1.40), (.1, -.9, .3), (-1, .1, -.5))]
+        return P.solve(t, (0, .06 - .14 * k, -.09 - .03 * k), limbs=legs((LEG + .02, .22, .10), (-LEG - .03, -.26, .08), foot=(.10, 0, 0)) + arms)
+
+    def drive(a, u):  # 4:21: kneeling, the left hand holds the peg and the right one brings the hammer down from the side
+        k = float(ss(0, 1, u))
+        t = dict(hips=(.12 + .16 * k, 0, 0), spine=(.12 + .16 * k, 0, -.14 + .10 * k), chest=(.06 + .06 * k, 0, -.18 + .14 * k), neck=(.06, 0, 0), head=(.26, 0, .16 - .10 * k))
+        arms = [hand(-1, lerp((-.46, -.22, 1.24), (-.37, -.52, .47), k), lerp((-.1, .1, 1), (.7, -.6, -.1), k), (-1, .3, -.1)),
+                hand(1, (.03, -.52, .34), (-.4, -.7, -.5), (1, .2, .1))]
+        return P.solve(t, (0, .06, -.40), limbs=legs((LEG + .06, -.20, .08), (-LEG - .01, .34, .10), pole=(0, -1, -.1), foot=(.25, 0, 0)) + arms)
+
+    def cup(a, u):  # 5:25: a bowl held by both sides and offered
+        t = breath(a)
+        t.update(hips=(.06, 0, 0), spine=(.06, 0, 0), head=(.12, 0, .04 * sin(a)))
+        arms = [hand(q, (q * .135, -.47, 1.15 + .006 * sin(a)), (-q * .12, -1, .12), (q, .35, -.7)) for q in pair]
+        return P.solve(t, (.008 * sin(a), 0, -.02), limbs=legs((LEG, -.08, .08), (-LEG, .06, .08)) + arms)
+
+    def sip(a, u):  # he drinks from the bowl with both hands
+        t = breath(a)
+        t.update(chest=(-.05, 0, 0), neck=(-.06, 0, 0), head=(-.16 - .05 * sin(a), 0, 0))
+        arms = [hand(q, (q * .125, -.235, 1.455 + .012 * sin(a)), (-q * .15, -.85, .5), (q, -.2, -.6)) for q in pair]
+        return P.solve(t, (0, .02, -.014), limbs=legs() + arms)
+
+    def thresh(a, u):  # 6:11: a long stick held by its end; it goes up over the shoulder and beats the sheaf on the ground
+        up = float(ss(0, .52, u) * (1 - ss(.56, .72, u)))
+        t = dict(hips=(.46 - .42 * up, 0, .05), spine=(.26 - .30 * up, 0, -.10 * up), chest=(.10 - .16 * up, 0, -.10 * up), neck=(.04, 0, 0), head=(.10 + .06 * up, 0, 0))
+        arms = [hand(-1, lerp((-.11, -.44, .86), (-.13, -.24, 1.36), up), lerp((.5, -.8, -.4), (.5, -.3, .8), up), (-1, .2, -.4)),
+                hand(1, lerp((.05, -.72, .68), (.04, -.22, 1.68), up), lerp((-.5, -.8, -.3), (-.6, -.3, .7), up), (1, .1, -.4))]
+        return P.solve(t, (0, .05 - .03 * up, -.10 + .07 * up), limbs=legs((LEG + .05, -.20, .08), (-LEG - .05, .18, .08)) + arms)
+
+    def gird(a, u):  # 3:16: the blade in the left hand goes across the body and down into its sheath at the right hip; then the robe falls over it
+        g, d, c = float(ss(.08, .42, u)), float(ss(.42, .66, u)), float(ss(.74, .96, u))
+        t = dict(hips=(.03, 0, -.05 * g), spine=(.05 + .07 * g - .08 * c, 0, -.10 * g + .06 * c), chest=(.05 * g, 0, -.14 * g + .10 * c), neck=(.06, 0, -.03 * g), head=(.20 + .10 * g - .22 * c, 0, -.22 * g + .20 * c))
+        left = lerp(lerp((.10, -.36, 1.22), (-.115, -.255, 1.200), g), (-.150, -.215, 1.045), d)
+        right = lerp((-.20, -.27, 1.05), (-.285, -.135, .900), g)
+        arms = [hand(1, lerp(left, (.05, -.235, 1.00), c), lerp(lerp((-.25, -.9, .25), (-.72, -.25, -.62), g), (-.75, -.15, -.5), c), (1, .15, -.4)),
+                hand(-1, lerp(right, (-.215, -.175, .955), c), lerp((.55, -.5, -.4), (.15, -.3, -1), g), (-1, .4, -.2))]
+        return P.solve(t, (0, 0, -.014), limbs=legs() + arms)
+
+    def draw(a, u):  # 3:21: the left hand reaches across for the hilt at the right hip, pulls, and brings the blade forward
+        g, d = float(ss(0, .36, u)), float(ss(.46, .96, u))
+        back = 1 - d
+        t = dict(hips=(.03 + .07 * d, 0, -.06 * g - .28 * d), spine=(.04 + .06 * d, 0, -.12 * g * back - .10 * d), chest=(.04 + .02 * d, 0, -.14 * g), neck=(0, 0, .10 * d), head=(.03, 0, .12 * g * back + .30 * d))
+        left = lerp((.300, -.055, .925), (-.150, -.215, 1.045), g)
+        out = lerp((-.150, -.215, 1.045), (-.06, -.33, 1.20), min(1, 2 * d)) if d < .5 else lerp((-.06, -.33, 1.20), (.10, -.30, 1.06), 2 * d - 1)
+        arms = [hand(1, out if d > 0 else left, lerp(lerp((.05, -.25, -1), (-.72, -.25, -.62), g), (-.05, -1, .06), d), (1, .3, -.35)),
+                hand(-1, lerp(lerp((-.300, -.065, .925), (-.285, -.135, .930), g), (-.16, -.50, 1.40), d), lerp((-.05, -.3, -1), (.1, -.9, .3), d), (-1, .2, -.4))]
+        return P.solve(t, (0, .06 * d, -.014 - .076 * d), limbs=legs((LEG + .02 * d, .22 * d, .10), (-LEG - .03 * d, -.26 * d, .08), foot=(.10 * d, 0, 0)) + arms)
+
+    def grapple(a, u):  # both hands on the wrist that brings the blade; he gives way as the effort grows
+        k = float(ss(0, 1, u))
+        t = dict(hips=(-.04 + .22 * k, 0, 0), spine=(-.06 + .26 * k, 0, 0), chest=(-.04 + .16 * k, 0, 0), neck=(.04, 0, 0), head=(-.10 + .16 * k, 0, .08 * (1 - k)))
+        arms = [hand(q, (q * .07, -.46 + .08 * k, 1.10 - .02 * k), (-q * .55, -.7, -.1), (q, .1, -.35)) for q in pair]
+        return P.solve(t, (0, .04 + .08 * k, -.06 - .10 * k), limbs=legs((LEG + .05, -.18, .08), (-LEG - .05, .20, .08)) + arms)
+
+    # Judges takes these three from here, and not from the shared models. The arms rest on the body, and nothing hangs in the air
+    def ache(a, u):  # 15:18, spent by thirst or hunger: a palm laid on the belly, the other arm lets go, the shoulders fall
+        t = breath(2 * a, 1.5)
+        t.update(hips=(.05, 0, 0), spine=(.13 + .02 * sin(2 * a), 0, .03 * sin(a)), chest=(.12 - .03 * sin(2 * a), 0, 0), neck=(.08, 0, 0), head=(.20 + .06 * sin(a), 0, .10 * sin(a)))
+        arms = [hand(1, (.175, -.195 - .008 * sin(2 * a), 1.055), (-1, -.22, -.16), (1, .42, -.35)), hand(-1, (-.255, -.165 + .01 * sin(a), .90), (.06, -.18, -1), (-.8, .6, -.3))]
+        return P.solve(t, (.012 * sin(a), .02, -.045), limbs=legs((LEG + .01, -.05, .08), (-LEG - .01, .05, .08)) + arms)
+
+    def contemplate(a, u):  # he listens or thinks: one hand holds the other wrist before the belt, and the weight goes from foot to foot
+        t = breath(a)
+        t.update(hips=(0, .02 * sin(a), .04 * sin(a)), chest=(.02 + .012 * sin(2 * a), 0, -.02 * sin(a)), neck=(.06, 0, 0), head=(.09 + .02 * sin(a), .02 * sin(a), .09 * sin(a)))
+        arms = [hand(1, (.045 + .006 * sin(a), -.225, .985), (-.78, -.12, -.52), (.9, .5, -.35)), hand(-1, (-.040 + .006 * sin(a), -.262, .960), (.80, -.10, -.50), (-.9, .5, -.35))]
+        return P.solve(t, (.020 * sin(a), 0, -.014), limbs=legs() + arms)
+
+    def weep(a, u):  # 2:4, standing: the face goes into both hands and the sobs shake the shoulders
+        sob = .5 - .5 * cos(6 * a)
+        t = dict(hips=(.08, 0, .03 * sin(a)), spine=(.13 + .035 * sob, 0, .02 * sin(a)), chest=(.12 - .03 * sob, 0, 0), neck=(.12, 0, 0), head=(.20 + .05 * sob, 0, .08 * sin(a)))
+        off = (.014 * sin(a), .03, -.045 - .010 * sob)
+        arms = []
+        for q in pair:
+            p, f, up, side = face(t, off, q * .045)
+            arms.append(hand(q, p - .095 * up + .035 * q * side + .022 * f, tuple(up * .9 - side * q * .42), tuple(side * q * .8 - up * .9 + f * .2)))
+        return P.solve(t, off, limbs=legs((LEG, -.04, .08), (-LEG, .06, .08)) + arms)
+
+    def search(a, u):  # a hand over the eyes against the sun: palm down, the forefinger on the brow, the elbow out
+        g = .34 * sin(a)
+        t = breath(a)
+        t.update(spine=(.05, 0, 0), chest=(.02, 0, .30 * g), neck=(-.02, 0, .25 * g), head=(-.02, 0, .45 * g))
+        c, k = cos(g), sin(g)
+
+        def w(x, y):  # turns with the head
+            return x * c - y * k, x * k + y * c
+        arms = [hand(-1, (*w(-.158, -.170), 1.695), (*w(.93, -.36), .06), (-1, -.30, -.42)) + (aligned((*w(.93, -.36), .06), (*w(.34, .92), .22), (-.012, -.008, -.104), (0, -1, 0)),),
+                hand(1, hang[1], (.05, -.25, -1))]
+        return P.solve(t, (.012 * sin(a), 0, -.014), limbs=legs((LEG, -.05, .08), (-LEG, .06, .08)) + arms)
+
+    def strain(a, u):  # 15:14: tied wrists. Up to u = .7 the effort grows; then the ropes give way and the arms fly apart
+        e, f = float(ss(0, .62, u)), float(ss(.72, .90, u))
+        t = dict(hips=(.04 + .10 * e - .14 * f, 0, 0), spine=(.08 + .20 * e - .36 * f, 0, 0), chest=(.05 + .14 * e - .34 * f, 0, 0), neck=(.08 - .10 * e, 0, 0), head=(.16 - .22 * e - .16 * f, 0, 0))
+        arms = [hand(q, lerp(lerp((q * .045, -.29, .985), (q * .052, -.33, 1.20), e), (q * .60, -.20, 1.36), f), lerp(lerp((-q * .25, -.7, -.5), (-q * .10, -.9, .25), e), (q * .7, -.5, .55), f),
+                     lerp((q, .35, -.4), (q, .30, .10 - .3 * f), e)) for q in pair]
+        return P.solve(t, (0, .03 * e, -.02 - .085 * e + .05 * f), limbs=legs((LEG + .10 * e, -.06 * e, .08), (-LEG - .10 * e, .08 * e, .08)) + arms)
+
+    def tie(a, u):  # on one knee, both hands busy with a knot (15:4) or with the threads of a loom (16:14)
+        t = dict(hips=(.22, 0, 0), spine=(.28 + .02 * sin(a), 0, .03 * sin(a)), chest=(.16, 0, .04 * sin(a)), neck=(.08, 0, 0), head=(.30, 0, .05 * sin(a)))
+        arms = [hand(q, (q * (.075 + .035 * sin(2 * a + q)), -.50 + .03 * cos(2 * a + q), .46 + .045 * sin(2 * a + 1.6 * q)), (-q * .35, -.75, -.4), (q, .25, .05)) for q in pair]
+        return P.solve(t, (0, .02, -.40), limbs=legs(down[1], down[-1], pole=(0, -1, -.1), foot=(.25, 0, 0)) + arms)
+
+    def carry(a, u):  # 19:28: a body across both forearms, held against his chest
+        t = breath(a)
+        t.update(hips=(-.06, 0, .02 * sin(a)), spine=(-.09, 0, 0), chest=(-.03, 0, 0), neck=(.10, 0, 0), head=(.24, 0, .10 + .04 * sin(a)))
+        arms = [hand(q, (q * .30, -.50, .95 + .02 * q), (q * .10, -.95, .10), (q, .35, -.6)) for q in pair]
+        return P.solve(t, (0, .03, -.03), limbs=legs((LEG + .03, -.05, .08), (-LEG - .03, .06, .08)) + arms)
+
+    def limp(a, u):  # the body in those arms: the head falls back, one arm hangs, the knees fold over his forearm
+        t = dict(hips=(-1.50, 0, 0), spine=(.08 + .01 * sin(a), 0, 0), chest=(.04, 0, 0), neck=(-.34, 0, 0), head=(-.42, 0, .30 + .03 * sin(a)))
+        arms = [hand(1, (.36, .34, .58 + .01 * sin(a)), (.1, .05, -1), (1, .3, .2)), hand(-1, (-.03, .10, 1.22), (.8, -.5, -.2), (-1, .1, .3))]
+        feet = [(q * (LEG - .01), -.66 - .02 * q, .84) for q in pair]
+        return P.solve(t, (0, .02, .21), limbs=legs(*feet, pole=(0, -.45, 1), foot=(-.45, 0, 0)) + arms)
+
+    def slump(a, u):  # on the donkey without strength: she lies forward over its neck and her arms hang on both sides
+        w = .02 * sin(a)
+        t = dict(hips=(.34, 0, w), spine=(.42, 0, w), chest=(.34, 0, 0), neck=(.22, 0, .10), head=(.20, 0, .34 + w))
+        arms = [hand(q, (q * .27, -.60 + .01 * sin(a), .80), (0, -.12, -1), (q, .3, .1)) for q in pair]
+        return P.solve(t, (0, 0, .14), limbs=legs((.30, -.08, .45), (-.30, -.08, .45), pole=(0, -1, .1)) + arms)
+
+    def shove(a, u):  # both palms against a shoulder: the push, and the arms come back
+        k = float(ss(.10, .32, u) * (1 - ss(.55, .95, u)))
+        t = dict(hips=(.02 + .20 * k, 0, 0), spine=(.02 + .16 * k, 0, 0), chest=(.10 * k, 0, 0), neck=(-.04, 0, 0), head=(-.04 - .10 * k, 0, 0))
+        arms = [hand(q, (q * .15, -.27 - .34 * k, 1.20 + .10 * k), (0, -.25 - .3 * k, .95), (q, .2, -.6)) for q in pair]
+        return P.solve(t, (0, -.10 * k, -.02 - .04 * k), limbs=legs((LEG + .03, -.06 - .22 * k, .08), (-LEG - .03, .14, .08)) + arms)
+
+    def stagger(a, u):  # she is pushed, or has no strength left: short crossed steps, the arms looking for something to hold
+        t = dict(hips=(.20, .05 * sin(a), .08 * sin(a)), spine=(.20, 0, -.10 * sin(a)), chest=(.12, 0, .08 * sin(a)), neck=(.05, 0, 0), head=(.16, 0, .16 * sin(a)))
+        arms = [hand(q, (q * (.30 + .05 * sin(a)), -.36 + .07 * q * sin(a), 1.02 + .08 * q * sin(a)), (q * .25, -.8, .05), (q, .4, -.4)) for q in pair]
+        return P.solve(t, (.05 * sin(a), 0, -.07 - .015 * cos(2 * a)), limbs=legs(*gait(a, .18, .07, LEG - .01)) + arms)
+
+    def fallen(a, u):  # 19:27: face down before the door, the hands on the threshold
+        t = dict(hips=(1.50, 0, 0), spine=(-.03 + .008 * sin(a), 0, .05), chest=(-.03, 0, 0), neck=(-.06, 0, 0), head=(-.10, 0, .62))
+        arms = [hand(1, (.17, -1.06, .11), (0, -1, 0), (1, .1, .4)), hand(-1, (-.24, -.94, .11), (.2, -1, 0), (-1, .1, .4))]
+        return P.solve(t, (0, .02, -.76), limbs=legs((LEG + .02, .74, .10), (-LEG - .05, .66, .10), pole=(0, .2, -1), foot=(1.25, 0, 0)) + arms)
+
+    def cling(a, u):  # 14:17, 16:16: she takes him by the arm and pulls, again and again
+        pull = .5 - .5 * cos(2 * a)
+        t = breath(2 * a)
+        t.update(hips=(.10 - .10 * pull, 0, .04 * sin(a)), spine=(.08 - .06 * pull, 0, 0), chest=(.06, 0, .06 * sin(a)), neck=(-.04, 0, 0), head=(-.08 + .05 * pull, 0, .16 * sin(a)))
+        arms = [hand(q, (q * .075, -.44 + .09 * pull, 1.10 + .03 * pull + .02 * q), (-q * .30, -.90, .15), (q, .30, -.45)) for q in pair]
+        return P.solve(t, (0, .05 * pull, -.02 - .02 * pull), limbs=legs((LEG, -.10, .08), (-LEG, .10, .08)) + arms)
+
+    def whisper(a, u):  # 14:17: a secret, behind the hand
+        t = breath(a)
+        t.update(hips=(.10, 0, .05), spine=(.12 + .01 * sin(a), 0, .05), chest=(.06, 0, .05), neck=(.02, 0, .05), head=(.02 + .03 * sin(2 * a), .05, .08 * sin(a)))
+        arms = [hand(-1, (-.135, -.355 + .006 * sin(a), 1.500), (.30, -.25, .92), (-1, -.05, -.6)), hand(1, (.17, -.36, 1.06), (-.3, -.9, .1), (1, .3, -.4))]
+        return P.solve(t, (0, 0, -.02), limbs=legs((LEG, -.08, .08), (-LEG, .06, .08)) + arms)
+
+    def face(t, off, side=0.0):  # where the eyes are, more or less, once the trunk has bent
+        p, a, z = np.array([0, off[1] - .01, .97 + off[2]]), 0.0, 0.0
+        for k, l in (("hips", .10), ("spine", .20), ("chest", .22), ("neck", .09)):
+            r = t.get(k, (0, 0, 0))
+            a, z = a + r[0], z + r[2]
+            p = p + l * np.array([sin(a) * sin(z), -sin(a) * cos(z), cos(a)])
+        r = t.get("head", (0, 0, 0))
+        a, z = a + r[0], z + r[2]
+        f, u, w = np.array([cos(a) * sin(z), -cos(a) * cos(z), -sin(a)]), np.array([sin(a) * sin(z), -sin(a) * cos(z), cos(a)]), np.array([cos(z), sin(z), 0])
+        return p + .075 * u + .135 * f + side * w, f, u, w
+
+    def held(a, u):  # 16:21: on his knees, two men pull his arms apart; he throws his head from side to side
+        w, q3 = sin(a), .006 * sin(13 * a)
+        t = dict(hips=(.10 + .06 * sin(2 * a), 0, .08 * w), spine=(-.04 + q3, 0, .08 * w), chest=(-.10 + .05 * sin(2 * a), 0, .06 * w), neck=(-.06, 0, 0), head=(-.10 + .10 * sin(2 * a), 0, .40 * sin(2 * a + .6)))
+        arms = [hand(q, (q * .56 + .02 * w, -.02 + .03 * sin(2 * a), .98 + .03 * q * w), (q * .9, -.1, .2), (q * .2, .5, -.8)) for q in pair]
+        return P.solve(t, (.03 * w, .10, -.42), limbs=legs(*knelt, pole=(0, -1, -.25), foot=(.95, 0, 0)) + arms)
+
+    def writhe(a, u):  # both palms on the eyes; the body folds, twists to one side and to the other, and trembles
+        w, g, q3 = sin(a), sin(2 * a + .8), .010 * sin(19 * a)
+        t = dict(hips=(.34 + .16 * g, 0, .26 * w + q3), spine=(.18 + .10 * g, 0, .20 * w), chest=(.10 + q3, 0, .14 * w), neck=(.04, 0, 0), head=(.02 - .10 * g, 0, .10 * w + q3))
+        off = (.05 * w, .10, -.42 - .03 * g)
+        arms = []
+        for q in pair:
+            p, f, up, side = face(t, off, q * .045)
+            arms.append(hand(q, p - .085 * up + .035 * q * side + .015 * f + (.05 * w, 0, 0), tuple(up * .9 - side * q * .42), tuple(side * q * .9 - up * .8 + f * .2)))
+        return P.solve(t, off, limbs=legs(*knelt, pole=(0, -1, -.25), foot=(.95, 0, 0)) + arms)
+
+    def mill(a, u):  # 16:21: the same step as Push, with both fists on the bar of the millstone, at the height of the belt
+        t = breath(2 * a)
+        t.update(hips=(.26, 0, .03 * sin(a)), spine=(.22, 0, 0), chest=(.12, 0, -.03 * sin(a)), neck=(.02, 0, 0), head=(-.02 + .05 * sin(a), 0, .05 * sin(a)))
+        arms = [hand(q, (q * .20, -.40, 1.05), (0, -.86, -.36), (q, .35, -.35)) for q in pair]
+        return P.solve(t, (.012 * sin(a), .10, -.075 - .012 * cos(2 * a)), limbs=legs(*gait(a, .24, .10)) + arms)
+
+    return [clip(title, frames, fn) for title, frames, fn in (
+        ("Weep", 121, weep), ("Gird", 103, gird), ("Draw", 52, draw), ("Carry", 121, carry), ("Limp", 121, limp), ("Slump", 121, slump), ("Shove", 37, shove), ("Stagger", 41, stagger), ("Fallen", 121, fallen),
+        ("Held", 91, held), ("Writhe", 101, writhe), ("Mill", 41, mill),
+        ("Tie", 61, tie), ("Cling", 91, cling), ("Whisper", 91, whisper),
+        ("Ache", 121, ache), ("Contemplate", 121, contemplate), ("Search", 151, search), ("Strain", 61, strain),
+        ("Ears", 91, ears),
+        ("Push", 33, push), ("Tread", 37, tread), ("Blow", 91, blow), ("Lift", 91, lift), ("Spear", 121, spear), ("Bound", 121, bound),
+        ("Haul", 37, haul), ("Signal", 91, signal), ("Ready", 121, ready), ("Spent", 121, spent), ("Brace", 151, brace), ("Lap", 61, lap), ("Stoop", 61, stoop), ("Hammer", 31, hammer), ("Sling", 19, sling),
+        ("Dance", 41, dance), ("Ride", 91, ride), ("Bear", 121, bear), ("Halt", 121, halt), ("Lie", 121, lie),
+        ("Stocks", 211, stocks), ("Pinned", 61, pinned), ("Scream", 61, scream), ("PinnedFeet", 61, pinned_feet), ("Maimed", 91, maimed), ("Dying", 181, dying),
+        ("Chop", 46, chop), ("Parry", 61, parry),
+        ("Crouch", 91, crouch), ("Sneak", 37, sneak), ("Climb", 37, climb), ("Thrust", 31, thrust), ("Grapple", 31, grapple), ("Drive", 31, drive),
+        ("Cup", 121, cup), ("Sip", 91, sip), ("Thresh", 43, thresh))]

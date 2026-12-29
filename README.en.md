@@ -2,9 +2,9 @@
 
 # The Playable Bible
 
-**Walk through the Bible, hear it and live it in 3D, verse by verse.** The first release is **Job**: all 42 chapters, with voices and subtitles in English and Spanish. It runs in the browser and on Linux.
+**Walk through the Bible, hear it and live it in 3D, verse by verse.** Two complete books are playable now: **Job**, with 42 chapters and voices in English and Spanish, and **Judges**, with 21 chapters, 30 missions and 13 battles. Judges has Spanish voices and English subtitles. Both run in the browser and on Linux.
 
-<h3 align="center"><a href="https://wilterd.github.io/biblia/">▶ Play now in your browser</a> · <a href="https://youtu.be/VIOm2OlrH7I">🎬 Watch the trailer</a></h3>
+<h3 align="center"><a href="https://wilterd.github.io/biblia/">▶ Play Job</a> · <a href="https://wilterd.github.io/biblia/jueces.html">⚔️ Play Judges</a> · <a href="https://youtu.be/VIOm2OlrH7I">🎬 Watch the trailer</a></h3>
 
 <p align="center">
   <a href="https://www.patreon.com/danielgameplay"><img src="https://img.shields.io/badge/Patreon-Support%20the%20project-FF424D?style=for-the-badge&logo=patreon&logoColor=white" alt="Patreon"></a>
@@ -17,6 +17,8 @@
 |---|---|---|
 | ![Job walks through his estate](Docs/capturas/hacienda.jpg) | ![Fire falls on the flocks](Docs/capturas/fuego.jpg) | ![The founding of the Earth](Docs/capturas/creacion.jpg) |
 | Playable estate | Job 1:16 | Job 38:7 |
+| ![Gideon wrings the fleece over a bowl](Docs/capturas/vellon.jpg) | ![The Israelites fight the Moabites](Docs/capturas/moab.jpg) | ![Samson between the pillars of the temple](Docs/capturas/sanson.jpg) |
+| Judges 6:38 | Judges 3:29 | Judges 16:29 |
 
 ## Mission
 
@@ -32,9 +34,9 @@ Percentages count released, playable chapters. Experimental books don't count un
 
 | Testament | Chapters | Completed | |
 |---|---:|---:|---|
-| Old Testament | 42/929 | 4.5 % | `█░░░░░░░░░░░░░░░░░░░` |
+| Old Testament | 63/929 | 6.8 % | `█░░░░░░░░░░░░░░░░░░░` |
 | New Testament | 0/260 | 0.0 % | `░░░░░░░░░░░░░░░░░░░░` |
-| **Whole Bible** | **42/1189** | **3.5 %** | `█░░░░░░░░░░░░░░░░░░░` |
+| **Whole Bible** | **63/1189** | **5.3 %** | `█░░░░░░░░░░░░░░░░░░░` |
 
 <details open>
 <summary><b>Old Testament · 39 books</b></summary>
@@ -47,7 +49,7 @@ Percentages count released, playable chapters. Experimental books don't count un
 | Numbers | 0/36 | 0 % | ⬜ Contributor wanted |
 | Deuteronomy | 0/34 | 0 % | ⬜ Contributor wanted |
 | Joshua | 0/24 | 0 % | 🧪 Experimental · in testing |
-| Judges | 0/21 | 0 % | 🧪 Experimental · 21/21 in testing |
+| **Judges** | 21/21 | **100 %** | ✅ Released · Spanish voices |
 | Ruth | 0/4 | 0 % | ⬜ Contributor wanted |
 | 1 Samuel | 0/31 | 0 % | ⬜ Contributor wanted |
 | 2 Samuel | 0/24 | 0 % | ⬜ Contributor wanted |
@@ -120,8 +122,8 @@ Percentages count released, playable chapters. Experimental books don't count un
 
 ## Roadmap
 
-1. **Job on the web and Linux.** Available.
-2. **More books.** Exodus, Joshua and Judges are experimental.
+1. **Job and Judges on the web and Linux.** Available. Judges still needs English voices.
+2. **More books.** Exodus and Joshua are experimental.
 3. **Google Play.** Next planned release.
 4. **Steam.** Possible, later on.
 

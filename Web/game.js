@@ -1,4 +1,4 @@
-import { insert, staging, cameraFor, createInserts } from "./discourses.js";
+import { insert, staging, cameraFor, createInserts, HEARTH } from "./discourses.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
@@ -303,11 +303,13 @@ scene.add(job);
 const jobRigs = {};
 const jobLoading = {};
 function ensureJob(look) {
-  jobLoading[look] ??= glb(look).then((gltf) => {
+  jobLoading[look] ??= Promise.all([glb(look), glb("Gestos")]).then(([gltf, library]) => {
     const visual = prepareModel(gltf.scene);
     visual.visible = false;
     job.add(visual);
-    jobRigs[look] = { ...createActorRig(visual, gltf.animations), visual };
+    // 13:26-27 are played by Job himself with two gestures of the shared library
+    const more = look === "JobLlagas" ? library.animations.filter((a) => /^(Stocks|Maimed)$/.test(a.name)) : [];
+    jobRigs[look] = { ...createActorRig(visual, [...gltf.animations, ...more]), visual };
   });
   return jobLoading[look];
 }
@@ -357,7 +359,7 @@ function setDetail(owner) {
 }
 
 // Kiss, Tear and Strike happen once: their time is set by the scene, never looped.
-const ONE_SHOT = new Set(["Offer", "Receive", "Supplication", "Collapse", "Kiss", "Tear", "Strike", "Shear", "Fall", "Mourn", "Scrape", "Rise", "Bow", "Struck", "Attack", "Scoop", "Shaken", "Snared", "Drink"]);
+const ONE_SHOT = new Set(["Offer", "Receive", "Supplication", "Collapse", "Kiss", "Tear", "Strike", "Shear", "Fall", "Mourn", "Scrape", "Rise", "Bow", "Struck", "Attack", "Scoop", "Shaken", "Snared", "Drink", "Stocks"]);
 function play(rig, clip, dt, clock = 0, phase = 0) {
   if (!rig.actions[clip]) clip = rig.actions.Idle ? "Idle" : "Presence";
   const fresh = !rig.clip;
@@ -842,9 +844,9 @@ function sceneFocus() {
   if (n === 9 && v === 26) return "eagle_prey";
   if (n === 10 && v >= 8 && v <= 11) return "potter"; // hands shaping & destroying clay
   if (n === 12 && v >= 7 && v <= 10) return "beasts_birds";
-  if (n === 13 && v >= 25 && v <= 28) return "moth_garment"; // driven leaf, stocks & moth-eaten cloth
+  if (n === 13 && v >= 25 && v <= 28) return "moth_garment"; // driven leaf & moth-eaten cloth
   if (n === 14 && v >= 7 && v <= 9) return "sprout"; // the felled tree at the scent of water
-  if (n === 15 && ((v >= 21 && v <= 24) || v === 33 || v === 35)) return "eliphaz_blight";
+  if (n === 15 && v === 33) return "eliphaz_blight";
   if (n === 16 && (v === 12 || v === 13)) return "shaken_arrows";
   if (n === 18 && v >= 7 && v <= 18) return "bildad_snare";
   if (n === 20 && v === 17) return "river_reeds";
@@ -1047,6 +1049,43 @@ modal.onclose = () => {
 };
 $("#settings").onclick = panel;
 
+// Every chapter of the book, to go straight to it
+const chapters = $("#chapters");
+const paused = () => modal.open || chapters.open;
+$("#index").onclick = () => {
+  resumeOnClose = !audio.paused;
+  keys.clear();
+  audio.pause();
+  if (wind) wind.gain.gain.setTargetAtTime(0, wind.ctx.currentTime, 0.1);
+  $("#chapterList").replaceChildren(...story.map((part, i) => {
+    const item = document.createElement("li"), button = document.createElement("button");
+    button.textContent = `${i + 1}. ${part[3]}`;
+    button.setAttribute("aria-current", String(i === index));
+    button.onclick = () => {
+      resumeOnClose = false;
+      chapters.close();
+      openChapter(i);
+    };
+    item.append(button);
+    return item;
+  }));
+  chapters.showModal();
+  chapters.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" });
+};
+chapters.onclose = modal.onclose;
+function openChapter(i) {
+  audio.onloadedmetadata = null;
+  localStorage.removeItem(saveKey + ".verse");
+  localStorage.setItem(saveKey, String(i));
+  $("progress").value = index = i;
+  lastSaved = 0;
+  first = false;
+  yaw = 0;
+  pitch = -0.15;
+  mode = "walk"; // from here, advance() enters the scene
+  advance();
+}
+
 
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
@@ -1084,7 +1123,7 @@ function finishChapter() {
   caption();
 }
 function advance() {
-  if (modal.open) return;
+  if (paused()) return;
   if (mode === "film") {
     finishChapter();
     return;
@@ -1122,7 +1161,7 @@ function advance() {
 }
 // One key for everything: help Job do what is at hand, or enter the next scene
 function act() {
-  if (modal.open) return;
+  if (paused()) return;
   if (!roaming()) return advance();
   if (deed) return;
   const spot = nearSpot();
@@ -1145,7 +1184,7 @@ function triggerJump() {
 }
 
 onkeydown = (e) => {
-  if (modal.open || e.repeat) return;
+  if (paused() || e.repeat) return;
   if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
   if (mode === "film" && e.code === "Space") {
     toggleVoice();
@@ -1211,7 +1250,7 @@ window.addEventListener("pointercancel", (e) => {
   if (e.pointerId === dragPointer) dragPointer = null;
 });
 renderer.domElement.addEventListener("pointermove", (e) => {
-  if (modal.open) return;
+  if (paused()) return;
   if (mode === "film" && (e.buttons & 2)) {
     orbit -= e.movementX * .005;
     elevation = T.MathUtils.clamp(elevation + e.movementY * .004, -.5, .65);
@@ -1262,6 +1301,10 @@ const FILES = {
 };
 const voiceOf = (who) => (/^M\d/.test(who) ? "Mensajero" : who);
 const figures = {};
+const gestures = (await Promise.all(["Gestos", "Mensajero", "Satanas", "Siervo"].map(glb))).flatMap(({ animations }, i) =>
+  animations.filter((a) => [/./, /^Scoop$/, /^Tempt$/, /^Drink$/][i].test(a.name)));
+const gesture = (name) => gestures.find((a) => a.name === name);
+gestures.push(...[["Lap", "Drained"], ["Haul", "Bearing"]].map(([from, name]) => Object.assign(gesture(from).clone(), { name })));
 function figure(who) {
   if (figures[who]) return figures[who];
   const [file, scale, dye] = FILES[who];
@@ -1284,7 +1327,8 @@ function figure(who) {
     if (file === "Infante") model.getObjectByName("head")?.scale.setScalar(1.22);
     root.add(model);
     fig.model = model;
-    fig.rig = createActorRig(model, gltf.animations);
+    // the whole cast shares one skeleton, so the servants also know the gestures of the library and of the others
+    fig.rig = createActorRig(model, /^(Siervo|Mensajero|Hija)$/.test(file) ? [...gltf.animations, ...gestures] : gltf.animations);
   });
   return fig;
 }
@@ -1337,6 +1381,7 @@ function bodyShapes(who) {
   }
   if(who==="Servicio" && mode==="film"){
     if(figures.Servicio?.rig?.clip==="Sleep")return {lids:1};
+    if(figures.Servicio?.rig?.clip==="Lie")return {lids:T.MathUtils.smoothstep(verseTime(),2.9,3.7)*.999+.001};
     if(figures.Servicio?.rig?.clip==="Receive" && chapter()===15)return {alarm:T.MathUtils.smoothstep(verseProgress(),.46,.58)};
     if(figures.Servicio?.rig?.clip==="Ache" && chapter()===15)return {alarm:.63};
   }
@@ -1580,7 +1625,7 @@ function blocking() {
     return { cast, hero };
   }
   if (focus === "bildad_snare") {
-    if (v >= 7 && v <= 10) {
+    if (v < 11) {
       const caught = v >= 9;
       const walkU = v < 9 ? (v - 7 + verseProgress()) / 2 : 1;
       put(
@@ -1605,15 +1650,11 @@ function blocking() {
       put("Pastor", -1.45, -8.95, 0.4, "Pray");
     } else if (v === 9) {
       put("Esposa", -0.85, -8.8, 0.75, "Lament");
-      put("Pequeño", -0.45 + 0.55 * verseProgress(), -8.65, 1.2, "Walk");
-      put("Banda1", 0.35, -8.55, -1.4, "Guard");
+      put("Pequeño", -0.3 + 0.75 * Math.min(1, verseProgress() * 1.5), -8.6, 1.4 - 2.6 * T.MathUtils.smoothstep(verseProgress(), .62, .75), verseProgress() < .66 ? "Walk" : "Lament");
+      put("Banda1", 1.15, -8.55, -1.45, "Guard");
     } else if (v === 10) {
-      put("Servicio", -1.1 + 1.8 * verseProgress(), -8.6, 1.5, "Serve");
-      put("Banda1", 1.15, -8.9, -1.2, "Guard");
-    } else if (v === 11) {
-      put("Servicio", 0.2, -9.05, 0.3, "Walk"); // treading grapes in winepress
-      const a = time * 1.4;
-      put("Pastor", 1.5 + 0.55 * Math.cos(a), -9.05 + 0.55 * Math.sin(a), -a, "Walk");
+      put("Servicio", -1.5 + 1.75 * verseProgress(), -8.35, 1.5, "Bearing");
+      put("Banda1", 1.4, -8.75, -1.3, "Guard");
     }
   }
   if (focus === "lamp_blessing") {
@@ -1852,7 +1893,7 @@ function updateCast(dt) {
     }
   }
   if (job.visible)
-    expression(rig.visual, "Job", 0, mode !== "film" ? (intact() ? "glad" : "grief") : "", bodyShapes("Job"));
+    expression(rig.visual, "Job", 0, mode !== "film" ? (intact() ? "glad" : "grief") : gloom() ? "grief" : "", bodyShapes("Job"));
   jobShadow.position.y = 0.014 - (job.position.y - groundY(job.position.x, job.position.z));
 
   const present = new Set(cast.map((c) => c.who));
@@ -1875,7 +1916,7 @@ function updateCast(dt) {
     if (!fig.model.visible) continue;
     setDetail(fig);
     play(fig.rig, c.clip, dt, c.clock, fig.phase);
-    expression(fig.root, voiceOf(c.who), fig.phase, mode !== "film" && intact() ? "glad" : c.who[0] === "H" ? "glad" : "", bodyShapes(c.who), fig);
+    expression(fig.root, voiceOf(c.who), fig.phase, mode !== "film" && intact() ? "glad" : sceneFocus() === "image_lastbreath" ? "grief" : c.who[0] === "H" ? "glad" : "", bodyShapes(c.who), fig);
   }
 
   const council = mode === "film" && ["heaven", "whirlwind_god"].includes(sceneFocus());
@@ -2769,6 +2810,10 @@ const spirit = new T.Sprite(
 spirit.visible = false;
 scene.add(spirit);
 
+BIOMES.gloom = { ground: 0x3a3436, fog: 0x07080d, zenith: 0x020308, horizon: 0x080a12, sun: 0.4 };
+// How deep the dark of Job's complaint is: 13:26 leaves him alone in it, 13:27 lets the ground be seen
+const gloom = () => (mode !== "film" ? 0 : { image_sentence: 1, image_stocks: 0.55 }[sceneFocus()] || 0);
+
 function dressScene(dt, playing) {
   const n = chapter(),
     v = verse(),
@@ -2777,7 +2822,7 @@ function dressScene(dt, playing) {
   const sevenDays = mode === "film" && n === 2 && v === 13; // days and nights pass over them
   const isNight =
     (n===38 && v===7) || [3, 4, 9, 17, 25, 26, 33].includes(n) || (n===7 && v<18) ||
-    ["image_embers","image_lamp","image_mystery","image_depthsOfHeaven","image_shelter","image_exile","image_bribe"].includes(focus) ||
+    ["image_embers","image_lamp","image_mystery","image_depthsOfHeaven","image_shelter","image_exile","image_bribe","image_ashes","image_dread","image_ambush","image_lastbreath"].includes(focus) ||
     focus === "constellations" ||
     (sevenDays && Math.sin(verseTime() * 1.6) > 0);
   const isStorm =
@@ -2802,6 +2847,8 @@ function dressScene(dt, playing) {
     ? n === 1
       ? BIOMES.council
       : BIOMES.council2
+    : gloom()
+    ? BIOMES.gloom
     : focus === "wadi"
     ? v === 16 ? BIOMES.thaw : BIOMES.drought
     : isMine
@@ -2816,12 +2863,14 @@ function dressScene(dt, playing) {
             ? BIOMES.pastoral
             : BIOMES.ashes;
 
-  const place = ["heaven", "wadi", "leviathan"].includes(focus) ? focus : "land";
+  const shade = gloom();
+  const place = shade || ["heaven", "wadi", "leviathan"].includes(focus) ? focus : "land";
   // A change of place is a cut; a change of hour is a fade
   const lerpRate = dt && place === dressScene.place ? Math.min(1, dt * 3.5) : 1;
   dressScene.place = place;
   ground.visible = place !== "wadi" && place !== "leviathan";
-  for (const r of desertRocks) r.visible = ground.visible;
+  for (const r of desertRocks) r.visible = ground.visible && shade < 1;
+  scene.fog.density = 0.021 + 0.17 * shade ** 2;
   // the shadows are drawn around the place where the scene happens
   sun.target.position.set(...(place === "leviathan" ? SEA.toArray() : place === "wadi" ? [WADI.x + 4, 0, WADI.z - 2] : [0, 0, 0]));
   sun.position.set(-14, 18, 10).add(sun.target.position);
@@ -2836,7 +2885,7 @@ function dressScene(dt, playing) {
   sky.material.uniforms.horizon.value.lerp(tmpColor.setHex(pal.horizon), lerpRate);
   sky.material.uniforms.night.value = T.MathUtils.lerp(
     sky.material.uniforms.night.value,
-    isNight && !heavenly ? 1 : 0,
+    (isNight || shade) && !heavenly ? 1 : 0,
     lerpRate,
   );
   sky.material.uniforms.storm.value = T.MathUtils.lerp(
@@ -2864,11 +2913,19 @@ function dressScene(dt, playing) {
     sky.material.uniforms.night.value=.87*dusk;
     sun.intensity*=1-.85*dusk;
   }
-  const darkness=focus==="image_lamp"?T.MathUtils.smoothstep(verseProgress(),.13,.82):0;
+  if(focus==="image_bread"){
+    // "el día de la oscuridad está por alcanzarlo": the daylight leaves the street while he searches
+    const dusk=T.MathUtils.smoothstep(verseTime(),2.6,6);
+    sky.material.uniforms.night.value=.94*dusk;
+    sun.intensity*=1-.82*dusk;
+  }
+  const darkness=focus==="image_bread"?.6*T.MathUtils.smoothstep(verseTime(),2.6,6):focus==="image_lamp"?T.MathUtils.smoothstep(verseProgress(),.13,.82):.86*shade;
   hemiLight.intensity=1.55-1.44*darkness;
   sun.intensity*=1-.97*darkness;
   if(rimLight)rimLight.intensity=.72*(1-darkness);
   nightSky.visible = isNight && !heavenly;
+  if (shade) sky.material.uniforms.night.value = 1;
+  sky.visible = shade < 1; // in 13:26 there is no sky either
 
   // --- Scenic Props & Architecture Visibility ---
   const onStage = mode !== "title";
@@ -2878,13 +2935,14 @@ function dressScene(dt, playing) {
     free ? intact() : (n === 1 && v <= 18) || (n === 42 && v >= 10);
 
   // The land lies along the same road, but ash heap, gate, mine and storm are elsewhere
-  water.visible = ground.visible;
+  water.visible = ground.visible && shade < 1;
   const homestead = estateIntact;
   // Herds follow the losses told by each messenger, one by one, and only once he has told them
   const lost = mode === "film" && n === 1 ? (focus === "messenger" ? v - 1 : v) : estateIntact ? 0 : 99;
   dressScene.lost = lost;
   props.corral.visible = (homestead && focus !== "camels_raid" && (n!==1 || lost<=16)) || focus === "beasts_birds";
-  props.corral2.visible = estateIntact && (n!==1 || lost<17);
+  // 1:13 happens inside the house of the eldest: the flock of the far pen would stand among the guests
+  props.corral2.visible = estateIntact && (n!==1 || lost<17) && focus !== "eldest";
   props.tienda.visible = props.tienda2.visible = homestead;
   props.mesa.visible = estateIntact || focus === "banquet_house";
   props.altar.visible =
@@ -3197,7 +3255,7 @@ const [effects, leviathan, herdGltf] = await Promise.all([
 const herdModels = Object.fromEntries(herdGltf.scene.children.map((o) => [o.name, o]));
 const { createParables, liftPose } = await import("./parables.js");
 effects.space.add(foundation);
-const inserts=createInserts(scene);
+const inserts=createInserts(scene, glowTex);
 const parables=createParables(scene, effects.space, glowTex);
 const directUz = createUz(scene, props, glowTex, herdModels, groundY, { geometry: shadowGeo, material: shadowMat });
 const wadi = createWadi(scene, glowTex);
@@ -3232,6 +3290,9 @@ if (offline)
       mouth: Math.max(0,...(figures["Satanás"]?.root.userData.faces || []).map(o=>o.morphTargetInfluences[o.morphTargetDictionary.Speak] || 0)),
       hero: jobRigs[hero.look]?.clip, friends: figures.Elifaz?.rig?.clip,
       raiders: Object.values(figures).filter((f) => f.root.visible && /^Banda/.test(f.who)).length,
+      hearth: Math.min(9, ...Object.values(figures).filter((f) => f.root.visible).flatMap((f) => ["footL","footR","handL","handR","hips","shinL","shinR"].map((b) => f.root.getObjectByName(b)?.getWorldPosition(V())).filter(Boolean)
+        .map((p) => Math.hypot(p.x - HEARTH.x, p.z + 8 - HEARTH.z)))),
+      ankles: ["footL","footR"].map((b) => jobRigs.JobLlagas?.visual.getObjectByName(b).getWorldPosition(V()).toArray()),
       calls:renderer.info.render.calls
     };
     return renderer.domElement.toDataURL("image/jpeg", 0.92);
@@ -3277,7 +3338,7 @@ let frameCount = 0,
 const viewMatrix = new T.Matrix4();
 function frame() {
   if (!offline) requestAnimationFrame(frame);
-  if (modal.open) {
+  if (paused()) {
     clock.getDelta();
     return;
   }

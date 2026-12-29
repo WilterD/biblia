@@ -99,6 +99,16 @@
         background 0.15s ease,
         transform 0.1s ease;
     }
+    #jueces {
+      background: #102030eb;
+      color: ivory;
+      border: 1px solid #d9b575;
+      padding: 10px 16px;
+      border-radius: 4px;
+      font-size: 13.33px;
+      text-decoration: none;
+    }
+    #jueces:hover,
     button:hover {
       background: #704c32;
     }
@@ -113,6 +123,31 @@
     }
     dialog::backdrop {
       background: #030d1bbb;
+    }
+    #chapterList {
+      list-style: none;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 8px;
+    }
+    #chapterList button {
+      width: 100%;
+      height: 100%;
+      text-align: left;
+      line-height: 1.35;
+    }
+    #chapterList button[aria-current="true"] {
+      background: #704c32;
+    }
+    h2 {
+      font: 26px Georgia, serif;
+      margin: 0 0 10px;
+    }
+    button:focus-visible,
+    a:focus-visible {
+      outline: 3px solid #ffda90;
+      outline-offset: 2px;
     }
     dialog label {display:block; margin:1em 0}
     dialog select {margin-left:1em;padding:.5em;background:#192533;color:#fff;border:1px solid #c9ae81;border-radius:.5em}
@@ -254,6 +289,8 @@
     <aside id="context" aria-live="polite" hidden></aside>
   </header>
   <nav>
+    <a id="jueces" href="jueces.html">Jueces</a>
+    <button id="index">Capítulos</button>
     <button id="settings">Ajustes</button>
     <button id="fullscreen" title="Pantalla completa (F)">⛶</button>
   </nav>
@@ -303,6 +340,11 @@
     >
     <label>Audio <select id="voiceLang"><option value="es">Español · BLL</option><option value="en">English · WEB</option></select></label>
     <label>Subtítulos <select id="textLang"><option value="es">Español · BLL</option><option value="en">English · WEB</option></select></label>
+  </dialog>
+  <dialog id="chapters" aria-labelledby="chaptersTitle">
+    <form method="dialog"><button>Cerrar</button></form>
+    <h2 id="chaptersTitle">El libro de Job</h2>
+    <ol id="chapterList"></ol>
   </dialog>
   <script type="importmap">
     {

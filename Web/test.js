@@ -181,7 +181,15 @@ async function chapters(from, to) {
       await page.click("#forward");
       await page.waitForFunction(() => document.querySelector("#goal").textContent.includes("1:2 "));
       await page.click("#previous");
-      await page.click("#pause");
+      // the list of chapters: all of them, the current one marked, and choosing one enters it
+      await page.click("#index");
+      assert.equal(await page.locator("#chapterList button").count(), 42);
+      assert.match(await page.innerText('#chapterList [aria-current="true"]'), /^1\. /);
+      await page.click("#chapterList li:nth-child(14) button");
+      await page.waitForFunction(() => document.querySelector("#goal").textContent.includes("Job 14:1 "));
+      await page.click("#index");
+      await page.click("#chapterList li:nth-child(1) button");
+      await page.waitForFunction(() => document.querySelector("#goal").textContent.includes("Job 1:1 "));
       // the end of the recording and a key press at the same moment close the chapter only once
       await page.evaluate(() => {
         const a = document.querySelector("audio");
@@ -219,9 +227,12 @@ async function chapters(from, to) {
 
 try {
   // Limit concurrent WebGL contexts on machines with software rendering.
-  await estate();
-  await chapters(0,14);
-  await Promise.all([chapters(14,28), chapters(28,42)]);
+  // "node Web/test.js planos" checks only the shots
+  if (process.argv[2] !== "planos") {
+    await estate();
+    await chapters(0,14);
+    await Promise.all([chapters(14,28), chapters(28,42)]);
+  }
   const film = await browser.newPage({viewport:{width:480,height:270}});
   film.on("pageerror",e=>errors.push(e));
   await film.goto(server.url+"?render");
@@ -259,13 +270,14 @@ try {
     [11,8,3.35,"image_depthsOfHeaven"], [14,2,1.5,"image_bloom"],[14,2,4.2,"image_bloom"],
     [15,20,3.7,"image_years"],[15,34,3.55,"image_bribe"],[15,34,5.1,"image_bribe"],
     [18,5,.45,"image_embers"],[18,5,3.9,"image_embers"],[18,6,3.4,"image_lamp"],
-    [13,25,2.0,"moth_garment"], [13,27,2.0,"moth_garment"], [13,28,2.5,"moth_garment"],
-    [15,20,2.0,"image_years"], [15,33,2.0,"eliphaz_blight"], [15,34,2.0,"image_bribe"], [15,35,2.0,"eliphaz_blight"],
+    [13,25,2.0,"moth_garment"], [13,27,2.0,"image_stocks"], [13,27,5.0,"image_stocks"], [14,10,1.0,"image_lastbreath"], [14,10,3.6,"image_lastbreath"], [14,10,6.3,"image_lastbreath"], [1,13,2.0,"eldest"], [11,19,0.4,"image_rest"], [11,19,3.2,"image_rest"], [13,28,2.5,"moth_garment"],
+    [15,20,2.0,"image_years"], [15,21,2.0,"image_dread"], [15,22,2.0,"image_ambush"], [15,23,2.0,"image_bread"], [15,24,2.0,"image_king"],
+    [15,33,2.0,"eliphaz_blight"], [15,34,2.0,"image_bribe"], [15,35,2.0,"image_ashes"],
     [16,12,3.0,"shaken_arrows"],
-    [18,9,1.8,"bildad_snare"], [18,15,1.5,"bildad_snare"], [18,18,1.5,"bildad_snare"],
+    [18,8,1.8,"image_path"], [18,9,1.8,"image_snare"], [18,10,1.8,"image_snare"], [18,15,1.5,"bildad_snare"], [18,18,1.5,"bildad_snare"],
     [20,6,1.5,"zophar_venom"], [20,14,2.0,"zophar_venom"], [20,24,1.8,"zophar_venom"], [20,26,2.0,"zophar_venom"],
     [21,24,1.8,"vessels_milk"],
-    [24,6,2.0,"injustice_fields"], [24,8,2.0,"injustice_fields"], [24,10,2.0,"injustice_fields"], [24,11,2.0,"injustice_fields"], [24,19,2.0,"snow_drought"],
+    [24,6,2.0,"injustice_fields"], [24,8,2.0,"injustice_fields"], [24,10,2.0,"injustice_fields"], [24,11,2.0,"image_press"], [24,19,2.0,"snow_drought"],
     [28,3,2.5,"mine"], [28,16,2.0,"wisdom_gems"], [28,19,2.0,"wisdom_gems"], [28,25,2.0,"wind_measure"], [28,26,2.0,"wind_measure"],
     [29,3,2.0,"lamp_blessing"], [29,6,2.5,"lamp_blessing"], [29,16,2.0,"city_gate"], [29,23,2.0,"city_gate"], [29,25,2.0,"city_gate"],
     [30,14,2.0,"breach_ruin"], [30,15,2.0,"breach_ruin"],
@@ -279,6 +291,15 @@ try {
       return document.body.dataset.shot;
     },[n-1,t]);
     const stats=await film.evaluate(()=>window.shotStats);
+    if(n===1 && v===13) assert(stats.herds.length===0,"Sin rebaños en la casa del banquete (1:13)");
+    if(n===11 && v===19) assert(stats.hearth>.75,"Nadie pisa el fuego en 11:19: "+stats.hearth);
+    if(n===13 && v===26) { assert.equal(stats.guests,0,"Job está solo en 13:26"); assert.equal(stats.hero,"Maimed"); }
+    if(n===13 && v===27) {
+      assert.equal(stats.hero,"Stocks");
+      // both ankles stay inside the holes of the beam while he struggles
+      stats.ankles.forEach(([x,y,z],i)=>assert(Math.abs(Math.abs(x)-.165)<.04 && Math.abs(y-.2)<.05 && z+8>.47 && z+8<.72,"Tobillo fuera del cepo "+[x,y,z]));
+    }
+    if(n===14 && v===10) assert.equal(stats.miner,"Lie");
     if(n===11 && v===13) assert.equal(stats.miner,"Supplication");
     if(n===11 && v===18) assert.equal(stats.miner,"Sleep");
     if(n===15 && v===34){

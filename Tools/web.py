@@ -105,10 +105,11 @@ def build_static_bundle(dest_dir: Path):
         shutil.copy2(three_src / "build" / "three.core.js", three_dst / "build" / "three.core.js")
     shutil.copytree(three_src / "examples" / "jsm", three_dst / "examples" / "jsm")
 
-    # 4. Reescribir rutas relativas en index.html y game.js dentro del bundle
-    html = (dest / "index.html").read_text(encoding="utf-8")
-    html = html.replace("../node_modules/three/", "./vendor/three/")
-    (dest / "index.html").write_text(html, encoding="utf-8")
+    # 4. Reescribir rutas relativas en las páginas y en game.js dentro del bundle
+    for page in ("index.html", "jueces.html"):
+        html = (dest / page).read_text(encoding="utf-8")
+        html = html.replace("../node_modules/three/", "./vendor/three/")
+        (dest / page).write_text(html, encoding="utf-8")
 
     game_js = (dest / "game.js").read_text(encoding="utf-8")
     game_js = re.sub(r'fetch\("\.\./Docs/Cuaderno\.md"\)', 'fetch("./Docs/Cuaderno.md")', game_js)

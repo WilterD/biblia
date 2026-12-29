@@ -78,6 +78,15 @@ BEASTS["Cachorro"] = dict(BEASTS["Leona"], coat="d7a567", face="dfb374",
     legs=dict(BEASTS["Leon"]["legs"], r=(.139,.092,.068,.063,.066)),
     body=[(y*.96,z,w*1.08,h,d*1.12) for y,z,w,h,d in BEASTS["Leon"]["body"]])
 
+# Judges 15:4. Modelled at twice its size, so that the paws, eyes and nose of the big cats fit it: the page draws it at half
+BEASTS["Zorra"] = dict(
+    coat="b8561f", belly="efe2cc", dark="1d1512", face="bf6126", hoof="1d1512", fox=True,
+    body=[(.50, .74, .03, .03, .04), (.47, .74, .105, .085, .10), (.30, .74, .128, .11, .125), (0, .73, .125, .105, .135), (-.27, .74, .135, .125, .175)],
+    neck=[(-.40, .80, .112, .115, .15), (-.49, .875, .098, .10, .115), (-.545, .935, .095, .09, .095)],
+    head=[(-.50, 1.00, .05, .04, .05), (-.53, 1.00, .108, .076, .092), (-.60, .985, .114, .070, .092), (-.68, .945, .066, .044, .056), (-.79, .905, .034, .027, .030), (-.85, .890, .020, .017, .018)],
+    legs=dict(x=.092, front=-.31, back=.36, top=.70, knee=.38, r=(.084, .050, .033, .028, .036), hind=1.18, paw=True),
+    tail=[(.50, .77), (.82, .70), (1.20, .62)], tail_r=(.040, .105, .050), ear=(.045, .165, .058), eye=(.064, -.655, .988), stride=.20)
+
 
 def specs(c):
     L, h, n = c["legs"], c["head"], c["neck"]
@@ -210,6 +219,11 @@ def sculpt_beast(name, arm):
             tone = tone * (1 - pale) + belly * pale
             nose = float(ss(.93, .97, v)) * ss(.1, .5, up)[:, None]
             tone = tone * (1 - nose) + dark * nose
+        if name == "Zorra":  # white cheeks, chin and throat; black nose
+            pale = float(ss(.24, .42, v)) * ss(.22, -.18, up)[:, None]
+            tone = face * np.ones((segs, 1)) * (1 - pale) + belly * pale
+            nose = float(ss(.90, .95, v))
+            tone = tone * (1 - nose) + dark * nose
         if name == "Caballo":
             blaze = gauss(np.cos(an), 0, .15 + .18 * gauss(v,.38,.1)) * (up > 0) * float(ss(.22,.32,v)*ss(.91,.84,v))
             tone += (rgb("f6e4cc") - tone) * blaze[:,None]
@@ -219,7 +233,7 @@ def sculpt_beast(name, arm):
     sweep(c["head"], 20, head_tint, lambda q, sec: {"head": 1.0}, lambda v, y, z: -.05 * gauss(v, .55, .12) * np.abs(np.cos(an)))
 
     ex, ey, ez = c["eye"]
-    er = {"Behemot": .036, "Camello": .024, "Buey": .024, "Caballo": .023, "Leon": .017}.get(name, .0155)
+    er = {"Behemot": .036, "Camello": .024, "Buey": .024, "Caballo": .023, "Leon": .017, "Zorra": .0165}.get(name, .0155)
     hw = {"head": 1.0}
     if cub:
         er = .022
@@ -241,8 +255,8 @@ def sculpt_beast(name, arm):
                 s.tube(("Crin",.8,0,0),path,np.array([.013,.011,.001]),dark*(1+i*.11),hw,6)
         o = np.array([sd * (ex - er * .32), ey, ez])
         s.ball(HIDE, o + np.array([-sd * er * .15, .002, er * .28]), (er * 1.05, er * 1.5, er * 1.02), face * .7, {"head": 1.0}, 12, 8)
-        s.ball(("Ojo", .1, 0, 0), o, (er, er * 1.12, er), rgb("d9971f") if name == "Leon" else rgb("140c08"), {"head": 1.0}, 12, 8)
-        if name == "Leon":
+        s.ball(("Ojo", .1, 0, 0), o, (er, er * 1.12, er), rgb("d9971f") if name in ("Leon", "Zorra") else rgb("140c08"), {"head": 1.0}, 12, 8)
+        if name in ("Leon", "Zorra"):
             s.ball(("Ojo", .1, 0, 0), o + np.array([sd * er * .62, -er * .5, 0]), (er * .5, er * .5, er * .5), rgb("090605"), {"head": 1.0}, 8, 6)
         s.ball(("Brillo", .2, 0, 1.0), o + np.array([sd * er * .82, -er * .45, er * .5]), (er * .13,) * 3, rgb("fff8ea"), {"head": 1.0}, 6, 4)
         # leaf-shaped ear with a dark cup
@@ -252,6 +266,8 @@ def sculpt_beast(name, arm):
         w = c["ear"][2] * np.sin(np.clip(q * .86 + .14, 0, 1) * pi) ** .75 + .002
         tone = np.broadcast_to(face, (9, 3))
         ew = {f"ear.{tag}": .9, "head": .1}
+        if name == "Zorra":
+            tone = np.where((q > .45)[:, None], dark, tone)
         s.tube(HIDE, path, w, tone, ew, 10, side=(0, 1, .2) if abs(d[2]) < abs(d[0]) else (1, .5, 0), flat=.30)
         s.tube(HIDE, path[1:-1] + np.array([0, -.35 * c["ear"][2], -.002]), w[1:-1] * .62, dark, ew, 8, side=(0, 1, .2) if abs(d[2]) < abs(d[0]) else (1, .5, 0), flat=.12)
 
@@ -288,7 +304,7 @@ def sculpt_beast(name, arm):
             path = np.stack([curve(np.arange(len(pts)), tb[:, i], q) for i in range(3)], 1)
             rad = curve(np.arange(len(pts)), tb[:, 3], q)
             low = ss(kz * .95, kz * .55, path[:, 2])[:, None]
-            tone = coat * (1 - low) + (dark if name in ("Oveja", "Buey", "Asna", "Caballo", "Ibice") else coat * .85) * low
+            tone = coat * (1 - low) + (dark if name in ("Oveja", "Buey", "Asna", "Caballo", "Ibice", "Zorra") else coat * .85) * low
             if c.get("socks") and (hind or sd > 0):
                 sock = ss(az * 2.6, az * 2.2, path[:, 2])[:, None]
                 tone = tone * (1 - sock) + rgb("d8cdbd") * sock
@@ -304,9 +320,10 @@ def sculpt_beast(name, arm):
             s.tube(HIDE, path, rad, tone, legw, 14, side=(1, 0, 0), flat=np.interp(q, [0, 2, 3, 7], [1.45 if hind else 1.2, 1.25, 1.08, 1.0]))
             hw = {f"{limb}_hoof.{tag}": 1.0}
             if L.get("paw"):
-                s.ball(HIDE, (x, y - .035, .038), (.062, .085, .040), coat, hw, 14, 8)
+                k, coat_ = (.60, dark) if name == "Zorra" else (1, coat)
+                s.ball(HIDE, (x, y - .035 * k, .038 * k), (.062 * k, .085 * k, .040 * k), coat_, hw, 14, 8)
                 for i in range(4):
-                    s.ball(HIDE, (x + (i - 1.5) * .028, y - .105 + .006 * abs(i - 1.5), .028), (.0175, .026, .026), coat * .96, hw, 8, 6)
+                    s.ball(HIDE, (x + (i - 1.5) * .028 * k, y - (.105 - .006 * abs(i - 1.5)) * k, .028 * k), (.0175 * k, .026 * k, .026 * k), coat_ * .96, hw, 8, 6)
             else:
                 pad = L.get("pad", 1)
                 g = np.arange(16) * 2 * pi / 16
@@ -326,8 +343,12 @@ def sculpt_beast(name, arm):
         tone[q > .70] = dark
     if name == "Caballo":
         tone[:] = dark
+    if name == "Zorra":  # a brush: thin at the root, full in the middle, with a white tip
+        rad = curve([0, .12, .45, .75, .93, 1], [.034, .050, .108, .104, .050, .008], q)
+        tone[q > .55] = coat * .72
+        tone[q > .74] = rgb("f4ead8")
     s.tube(HIDE, path, np.maximum(rad, .003), tone, lambda p: tail_w(p, c), 12, side=(1, 0, 0),
-           wobble=(lambda v, a: .16 * np.sin(a * 6 + v * 6)) if name in ("Caballo", "Buey", "Asna", "Leon", "Oveja") else None)
+           wobble=(lambda v, a: .16 * np.sin(a * 6 + v * 6)) if name in ("Caballo", "Buey", "Asna", "Leon", "Oveja", "Zorra") else None)
 
     if c.get("mane"):
         tb = np.array(c["body"][-1:] + c["neck"] + [c["head"][1], c["head"][2]], float)
@@ -502,6 +523,19 @@ def beast_clips(arm, name, write):
         t["chest"]=(-.08*effort,0,0)
         return P.solve(t,(0,0,-.018*effort),limbs=feet())
     extra=[clip("Roar",61,roar)] if name in ("Leon","Leona","Cachorro") else []
+    if name == "Zorra":
+        def gallop(a, u):  # both hind feet push, the body flies, the fore feet land; the brush goes out behind, level with the back
+            off = {}
+            for key, ph in ((("back", "L"), 0), (("back", "R"), .08), (("front", "L"), .50), (("front", "R"), .58)):
+                k = (u + ph) % 1
+                w = 2 * pi * k
+                off[key] = (.34 * cos(w), max(0, -sin(w)) * .20, .8 * max(0, -sin(w)))
+            t = living(a, .28 + .10 * sin(a), -.22 - .06 * sin(a), 0)
+            t["hips"], t["chest"] = (.16 * sin(a), 0, 0), (-.22 * sin(a), 0, 0)
+            t["tail"], t["tail_tip"] = (.16 + .07 * sin(a + .6), 0, .10 * sin(a)), (.10 * sin(a - .5), 0, .10 * sin(a - .8))
+            t["ear.L"], t["ear.R"] = (.35, 0, 0), (.35, 0, 0)
+            return P.solve(t, (0, 0, -.03 + .045 * sin(a + .8)), limbs=feet(off))
+        extra.append(clip("Run", 17, gallop))
     if name == "Leon":
         def collapse(a, u):
             # Front knees yield first. Keep each paw on the ground until the roll.

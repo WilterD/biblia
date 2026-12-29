@@ -150,29 +150,15 @@ function cobwebHouse(scene) {
 }
 
 // ============================================================================
-// 3. Job 13:25-28 — Job's argument & Moth-Eaten Garment:
-//    Driven Leaf/Dry Straw (13:25), Stocks on feet (13:27), Moth-eaten robe (13:28)
+// 3. Job 13:25 & 13:28 — Driven Leaf/Dry Straw and Moth-Eaten Garment
+//    (13:26-27, the dark and the stocks, are staged with Job in discourses.js)
 // ============================================================================
 function mothGarment(scene) {
   const g = group(scene, 0, 0, -7.2);
-  // Driven leaf & dry straw (13:25-26)
+  // Driven leaf & dry straw (13:25)
   const leaves = Array.from({ length: 16 }, (_, i) =>
     mesh(g, sphere, i % 2 ? 0xc28e3e : 0x9c6628, 0, 0, 0, 0.09, 0.015, 0.048),
   );
-  // Wooden stocks / cepo around ankles & marked footprints (13:27)
-  const stocks = group(g, 0, 0, 0.2);
-  const lowerBeam = mesh(stocks, cube, 0x613e24, 0, 0.16, 0, 1.35, 0.22, 0.26);
-  const upperBeam = mesh(stocks, cube, 0x734b2c, 0, 0.38, 0, 1.35, 0.22, 0.26);
-  for (const sx of [-0.32, 0.32]) {
-    mesh(stocks, cyl, 0x26180f, sx, 0.27, 0, 0.09, 0.12, 0.28).rotation.x = PI / 2;
-    mesh(stocks, cyl, getMat(0x4b5059, 0.4, 0.8), sx * 1.75, 0.28, 0, 0.03, 0.52, 0.03);
-  }
-  const prints = Array.from({ length: 7 }, (_, i) => {
-    const ring = mesh(stocks, new T.TorusGeometry(0.14, 0.012, 6, 20), getMat(0xe0a958, 0.5, 0, 0x8f5f1a), (i - 3) * 0.42, 0.02, 0.55 + (i % 2) * 0.22);
-    ring.rotation.x = PI / 2;
-    return ring;
-  });
-
   // Hanging woven robe on wooden crossbeam eaten by moths (13:28)
   const stand = group(g, 0, 0, -0.2);
   mesh(stand, cyl, 0x5e3c23, 0, 1.05, -0.18, 0.04, 2.1, 0.04);
@@ -210,8 +196,7 @@ function mothGarment(scene) {
   return ({ focus, verse: v, progress: k, time: t }) => {
     g.visible = focus === "moth_garment";
     if (!g.visible) return;
-    const windStage = v === 25 || v === 26;
-    const stockStage = v === 27;
+    const windStage = v === 25;
     const mothStage = v === 28;
 
     leaves.forEach((lf, i) => {
@@ -225,17 +210,6 @@ function mothGarment(scene) {
       );
       lf.rotation.set(t * 4 + i, t * 2.5, i);
     });
-
-    stocks.visible = stockStage;
-    if (stockStage) {
-      const clamp = ease(k, 0.08, 0.46);
-      upperBeam.position.y = 0.68 - 0.3 * clamp;
-      lowerBeam.position.y = 0.16;
-      prints.forEach((pr, i) => {
-        pr.visible = k > 0.3 + i * 0.08;
-        pr.scale.setScalar(0.85 + 0.15 * sin(t * 3 + i));
-      });
-    }
 
     stand.visible = mothStage;
     if (mothStage) {
@@ -838,6 +812,7 @@ function injusticePress(scene) {
     return s;
   });
 
+  for (const s of sheaves) s.traverse((o) => (o.castShadow = o.receiveShadow = true));
   const press = group(g, 0.65, 0, -0.2);
   // Rich estate wall behind them
   mesh(press, cube, 0xb89368, 0, 1.15, -1.15, 3.6, 2.3, 0.24);
@@ -876,23 +851,26 @@ function injusticePress(scene) {
     crag.visible = !drought && v <= 8;
     sheaves.forEach((s, i) => {
       s.visible = !drought && (v === 6 || v === 10);
+      s.rotation.z = 0;
       if (v === 10 && i === 0 && figures.Servicio?.root.visible) {
         s.position.set(
-          figures.Servicio.root.position.x - g.position.x,
-          1.18,
-          figures.Servicio.root.position.z - g.position.z - 0.28,
+          figures.Servicio.root.position.x - g.position.x + 0.02,
+          1.37,
+          figures.Servicio.root.position.z - g.position.z,
         );
+        s.rotation.z = 0.8; // along the bent back, held by both hands
+      } else if (v === 10) {
+        // the rest of the harvest is stacked beside the wall, out of the bearer's way
+        s.position.set(-2.15 + (i % 3) * 0.24, 0.12 + 0.2 * (i > 2), -0.75);
       } else {
         s.position.set(-0.8 + i * 0.42, 0.14, 0.65);
       }
     });
-    press.visible = !drought && v >= 9 && v <= 11;
+    press.visible = !drought && v >= 9 && v <= 10;
     if (press.visible) {
-      millPivot.rotation.y = t * 1.4;
-      wheel.rotation.z = -t * 2.8;
-      winePool.position.y = 0.48 + 0.04 * sin(t * 4);
-      oilStream.visible = v === 11;
-      millBase.visible = true;
+      // Vat and mill stand against the wall, behind the people. The work at both is told in 24:11 (discourses.js).
+      press.position.z = -1.25;
+      oilStream.visible = false;
     }
 
     snowPatch.visible = drought;

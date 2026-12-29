@@ -2,9 +2,9 @@
 
 # La Biblia jugable
 
-**Camina por la Biblia, escúchala y vívela en 3D, versículo a versículo.** La primera entrega es **Job**: los 42 capítulos completos, con voces y subtítulos en español e inglés. Funciona en el navegador y en Linux.
+**Camina por la Biblia, escúchala y vívela en 3D, versículo a versículo.** Ya puedes jugar dos libros completos: **Job**, con sus 42 capítulos y voces en español e inglés, y **Jueces**, con sus 21 capítulos, 30 misiones y 13 batallas. Funciona en el navegador y en Linux.
 
-<h3 align="center"><a href="https://wilterd.github.io/biblia/">▶ Jugar ahora en el navegador</a> · <a href="https://youtu.be/VIOm2OlrH7I">🎬 Ver el tráiler</a></h3>
+<h3 align="center"><a href="https://wilterd.github.io/biblia/">▶ Jugar Job</a> · <a href="https://wilterd.github.io/biblia/jueces.html">⚔️ Jugar Jueces</a> · <a href="https://youtu.be/VIOm2OlrH7I">🎬 Ver el tráiler</a></h3>
 
 <p align="center">
   <a href="https://www.patreon.com/danielgameplay"><img src="https://img.shields.io/badge/Patreon-Apoyar%20el%20proyecto-FF424D?style=for-the-badge&logo=patreon&logoColor=white" alt="Patreon"></a>
@@ -17,6 +17,8 @@
 |---|---|---|
 | ![Job camina por su hacienda](Docs/capturas/hacienda.jpg) | ![El fuego cae sobre los rebaños](Docs/capturas/fuego.jpg) | ![La fundación de la Tierra](Docs/capturas/creacion.jpg) |
 | Hacienda jugable | Job 1:16 | Job 38:7 |
+| ![Gedeón exprime el vellón sobre un tazón](Docs/capturas/vellon.jpg) | ![Los israelitas combaten contra los moabitas](Docs/capturas/moab.jpg) | ![Sansón entre las columnas del templo](Docs/capturas/sanson.jpg) |
+| Jueces 6:38 | Jueces 3:29 | Jueces 16:29 |
 
 ## Misión
 
@@ -32,9 +34,9 @@ El porcentaje cuenta los capítulos publicados y jugables. Los libros experiment
 
 | Testamento | Capítulos | Completado | |
 |---|---:|---:|---|
-| Antiguo Testamento | 42/929 | 4,5 % | `█░░░░░░░░░░░░░░░░░░░` |
+| Antiguo Testamento | 63/929 | 6,8 % | `█░░░░░░░░░░░░░░░░░░░` |
 | Nuevo Testamento | 0/260 | 0,0 % | `░░░░░░░░░░░░░░░░░░░░` |
-| **Biblia completa** | **42/1189** | **3,5 %** | `█░░░░░░░░░░░░░░░░░░░` |
+| **Biblia completa** | **63/1189** | **5,3 %** | `█░░░░░░░░░░░░░░░░░░░` |
 
 <details open>
 <summary><b>Antiguo Testamento · 39 libros</b></summary>
@@ -47,7 +49,7 @@ El porcentaje cuenta los capítulos publicados y jugables. Los libros experiment
 | Números | 0/36 | 0 % | ⬜ Buscamos colaborador |
 | Deuteronomio | 0/34 | 0 % | ⬜ Buscamos colaborador |
 | Josué | 0/24 | 0 % | 🧪 Experimental · en pruebas |
-| Jueces | 0/21 | 0 % | 🧪 Experimental · 21/21 en pruebas |
+| **Jueces** | 21/21 | **100 %** | ✅ Publicado · voces en español |
 | Rut | 0/4 | 0 % | ⬜ Buscamos colaborador |
 | 1 Samuel | 0/31 | 0 % | ⬜ Buscamos colaborador |
 | 2 Samuel | 0/24 | 0 % | ⬜ Buscamos colaborador |
@@ -120,8 +122,8 @@ El porcentaje cuenta los capítulos publicados y jugables. Los libros experiment
 
 ## Hoja de ruta
 
-1. **Job en la web y Linux.** Disponible.
-2. **Más libros.** Éxodo, Josué y Jueces están en fase experimental.
+1. **Job y Jueces en la web y Linux.** Disponibles. A Jueces le faltan las voces en inglés.
+2. **Más libros.** Éxodo y Josué están en fase experimental.
 3. **Google Play.** Próximo lanzamiento previsto.
 4. **Steam.** Posible, más adelante.
 
@@ -207,9 +209,25 @@ Pulsa **Comenzar** y recorre con Job su hacienda. Conoce a su familia, atiende a
 
 Una nota en pantalla explica en cada momento qué ocurre y qué supone. Esas notas son del proyecto y están en `Web/direction.json`, separadas del texto bíblico. Cada capítulo se cuenta una sola vez. El progreso y el último versículo se guardan en el navegador, también cuando el libro ya terminó.
 
-Durante una escena puedes omitir el capítulo con E, pausar con Espacio y cambiar de versículo con las flechas horizontales. Las flechas cruzan los límites entre capítulos. En Ajustes puedes elegir por separado el audio y los subtítulos en español (BLL) o inglés (World English Bible), u ocultar los subtítulos. El cuaderno de producción está en Docs.
+Durante una escena puedes omitir el capítulo con E, pausar con Espacio y cambiar de versículo con las flechas horizontales. Las flechas cruzan los límites entre capítulos y el botón **Capítulos** lleva a cualquiera de los 42. En Ajustes puedes elegir por separado el audio y los subtítulos en español (BLL) o inglés (World English Bible), u ocultar los subtítulos. El cuaderno de producción está en Docs.
 
 Los vídeos de `Docs/` son muestras históricas con el texto y los modelos anteriores. Usa `npm run render -- --sample` para generar una muestra actual.
+
+## Jueces
+
+El botón **Jueces** abre los 21 capítulos del libro (`Web/jueces.html`): 618 versículos con voces en español, 282 escenas, 30 misiones y 13 batallas entre versículos. En **Capítulos** se elige capítulo. En **Ajustes** se muestran u ocultan los subtítulos, se elige su idioma, español (BLL) o inglés (World English Bible), y se activan o desactivan las misiones y las batallas, el nombre sobre cada personaje y el minimapa de las conquistas. Por ahora no hay audio en inglés.
+
+En las misiones se camina con WASD o las flechas y se actúa con E. El botón **Ir** lleva al personaje al siguiente punto y **Omitir misión** continúa el relato.
+
+La huida de Aod (3:26) es una misión de sigilo: **C** activa o quita el sigilo, **Espacio** salta, **Mayús** corre y **E** esconde al personaje en la paja o lo suelta de un muro. Se trepa avanzando contra las piedras salientes. Si te descubren o te atrapan, vuelves al último punto de control. **Mostrar el camino** marca los siguientes pasos. En 3:21 y 4:21 hay que pulsar E muchas veces; las dos escenas muestran sangre estilizada y se pueden omitir.
+
+En las batallas se golpea con E o clic y se cubre con Espacio. Un aro rojo avisa de quién va a golpear. **Automático** pelea por ti y **Omitir batalla** continúa el relato. Tras 9:39 y 20:20 solo se puede resistir, porque el texto cuenta derrotas. La mutilación de Adoni-bezec (1:6) se ve sin narración, con sangre estilizada, y se puede omitir con E. El capítulo 19 narra una violación y un asesinato: se ve la violencia de la turba, pero no esos dos hechos, y se puede omitir.
+
+```bash
+npm run test:jueces                 # texto, choques, cámaras, misiones, batallas y controles
+python3 Tools/jueces.py voice DIR   # vuelve a grabar las voces con los modelos de Piper de DIR
+python3 Tools/grito.py DIR          # vuelve a crear el grito de Adoni-bezec
+```
 
 ## Distribución portátil
 

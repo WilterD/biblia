@@ -8,6 +8,7 @@
     "linux": "python3 Tools/linux_app.py",
     "build:art": "blender -b --factory-startup --python-exit-code 1 -P Art/build.py",
     "test": "node Web/test.js",
+    "test:jueces": "node Tests/jueces.mjs --todo",
     "render": "node Web/render.js"
   },
   "dependencies": {
