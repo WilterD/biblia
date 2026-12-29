@@ -4,7 +4,7 @@
 
 **Camina por la Biblia, escúchala y vívela en 3D, versículo a versículo.** La primera entrega es **Job**: los 42 capítulos completos, con voces y subtítulos en español e inglés. Funciona en el navegador y en Linux.
 
-<h3 align="center"><a href="https://wilterd.github.io/biblia/">▶ Jugar ahora en el navegador</a></h3>
+<h3 align="center"><a href="https://wilterd.github.io/biblia/">▶ Jugar ahora en el navegador</a> · <a href="https://youtu.be/VIOm2OlrH7I">🎬 Ver el tráiler</a></h3>
 
 <p align="center">
   <a href="https://www.patreon.com/danielgameplay"><img src="https://img.shields.io/badge/Patreon-Apoyar%20el%20proyecto-FF424D?style=for-the-badge&logo=patreon&logoColor=white" alt="Patreon"></a>

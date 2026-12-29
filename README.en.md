@@ -4,7 +4,7 @@
 
 **Walk through the Bible, hear it and live it in 3D, verse by verse.** The first release is **Job**: all 42 chapters, with voices and subtitles in English and Spanish. It runs in the browser and on Linux.
 
-<h3 align="center"><a href="https://wilterd.github.io/biblia/">▶ Play now in your browser</a></h3>
+<h3 align="center"><a href="https://wilterd.github.io/biblia/">▶ Play now in your browser</a> · <a href="https://youtu.be/VIOm2OlrH7I">🎬 Watch the trailer</a></h3>
 
 <p align="center">
   <a href="https://www.patreon.com/danielgameplay"><img src="https://img.shields.io/badge/Patreon-Support%20the%20project-FF424D?style=for-the-badge&logo=patreon&logoColor=white" alt="Patreon"></a>
