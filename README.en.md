@@ -193,6 +193,12 @@ Everyone with a merged pull request or a published voice is listed here with the
 
 Text and voice sources are listed in the [voice credits](Web/CREDITOS.md).
 
+## License
+
+The project is released under the [MIT License](LICENSE). You can use, modify and distribute it for free, including commercially, as long as you keep Wilter Díaz's copyright notice. By sending a pull request, you agree to release your contribution under the same license.
+
+Third-party materials keep their own licenses, listed in the [credits](Web/CREDITOS.md). The Bible text is in the public domain.
+
 ## Run it
 
 You need Node.js 18 or later, npm and Python 3.

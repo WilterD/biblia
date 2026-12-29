@@ -191,6 +191,12 @@ Los colaboradores con un *pull request* aceptado o una voz publicada aparecen aq
 
 Las fuentes del texto y de las voces están en los [créditos de voz](Web/CREDITOS.md).
 
+## Licencia
+
+El proyecto se publica bajo la [licencia MIT](LICENSE). Puedes usarlo, modificarlo y distribuirlo gratis, también con fines comerciales, si conservas el aviso de autoría de Wilter Díaz. Al enviar un *pull request*, aceptas publicar tu aportación con la misma licencia.
+
+Los materiales de terceros conservan sus propias licencias, indicadas en los [créditos](Web/CREDITOS.md). El texto bíblico es de dominio público.
+
 ---
 
 # Uz · La voz en el viento: documentación técnica
