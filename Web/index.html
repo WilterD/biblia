@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="es">
+  <link rel="icon" href="data:," />
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+  />
+  <title>Uz · La voz en el viento</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #111b26;
+      color: ivory;
+      font:
+        16px system-ui,
+        sans-serif;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+    }
+    header,
+    footer,
+    nav,
+    #touch {
+      position: absolute;
+      z-index: 1;
+    }
+    header {
+      top: 4%;
+      left: 4%;
+      text-shadow: 0 2px 6px black;
+      max-width: 56%;
+    }
+    b {
+      color: #ffda90;
+      font:
+        600 12px system-ui,
+        sans-serif;
+      letter-spacing: 4px;
+    }
+    h1 {
+      font:
+        clamp(22px, 3.2vw, 34px) Georgia,
+        serif;
+      margin: 6px 0;
+    }
+    progress {
+      accent-color: #edbb67;
+      width: 100%;
+    }
+    footer {
+      bottom: 4%;
+      text-align: center;
+      width: 100%;
+      pointer-events: none;
+      padding: 0 12px;
+    }
+    footer button,
+    footer p {
+      pointer-events: auto;
+    }
+    p {
+      font:
+        clamp(17px, 2vw, 22px) / 1.45 Georgia,
+        serif;
+      margin: 12px auto;
+      padding: 12px 16px;
+      max-width: 640px;
+      background: #101924e0;
+      border-left: 3px solid #edbb67;
+      border-radius: 4px;
+    }
+    nav {
+      right: 4%;
+      top: 4%;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    button,
+    dialog {
+      background: #102030eb;
+      color: ivory;
+      border: 1px solid #d9b575;
+      padding: 10px 16px;
+      border-radius: 4px;
+    }
+    button {
+      cursor: pointer;
+      transition:
+        background 0.15s ease,
+        transform 0.1s ease;
+    }
+    button:hover {
+      background: #704c32;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
+    dialog {
+      width: min(640px, 88%);
+      max-height: 75%;
+      line-height: 1.7;
+      user-select: text;
+    }
+    dialog::backdrop {
+      background: #030d1bbb;
+    }
+    dialog label {display:block; margin:1em 0}
+    dialog select {margin-left:1em;padding:.5em;background:#192533;color:#fff;border:1px solid #c9ae81;border-radius:.5em}
+    form {
+      position: sticky;
+      top: 0;
+      text-align: right;
+    }
+    small {
+      display: block;
+      text-shadow: 0 1px 3px black;
+      margin-top: 10px;
+      opacity: 0.9;
+    }
+    #context {
+      margin-top: 10px;
+      max-width: 340px;
+      padding: 9px 13px;
+      font: 14px / 1.45 system-ui, sans-serif;
+      color: #f3ead9;
+      text-shadow: none;
+      background: #101924cc;
+      border-radius: 4px;
+    }
+    #context.fresh {
+      animation: arrive 0.6s ease-out;
+    }
+    @keyframes arrive {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #context.fresh {
+        animation: none;
+      }
+    }
+    #touch {
+      display: none;
+      bottom: 15%;
+      left: 4%;
+      right: 4%;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+    @media (pointer: coarse), (max-width: 760px) {
+      #touch[data-active="true"] {
+        display: flex;
+      }
+      small {
+        font-size: 12px;
+      }
+    }
+    .pad {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(2, 46px);
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .pad button,
+    .actions button {
+      padding: 0;
+      width: 46px;
+      height: 46px;
+      font-weight: 600;
+      background: #102030b8;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+    .actions button {
+      width: auto;
+      padding: 0 14px;
+    }
+    #transport button {
+      padding: 8px 14px;
+      margin: 3px;
+    }
+    #transport {
+      margin-bottom: 6px;
+    }
+    #transport input {
+      width: min(65vw, 540px);
+      display: block;
+      margin: 8px auto;
+      accent-color: #e6ba72;
+      pointer-events: auto;
+    }
+    body[data-state^="film"] small {
+      display: none;
+    }
+    body[data-state^="film"] h1 {
+      font-size: 23px;
+    }
+    header {
+      pointer-events: none;
+    }
+    #goal {
+      font-size: 14px;
+    }
+    footer {
+      box-sizing: border-box;
+    }
+    p {
+      background: rgba(9, 15, 24, 0.91);
+      text-wrap: balance;
+    }
+    p {
+      font-size: clamp(15px, 2.3vh, 21px);
+      max-height: 32vh;
+      overflow: auto;
+    }
+    @media (max-width: 760px) {
+      header {
+        max-width: 90%;
+        top: 62px;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      nav {
+        top: 8px;
+      }
+      small {
+        display: none;
+      }
+    }
+  </style>
+  <header>
+    <b>UZ　 /　 JOB　·　I – XLII</b>
+    <h1>La voz en el viento</h1>
+    <progress max="42" value="0"></progress>
+    <div id="goal"></div>
+    <aside id="context" aria-live="polite" hidden></aside>
+  </header>
+  <nav>
+    <button id="settings">Ajustes</button>
+    <button id="fullscreen" title="Pantalla completa (F)">⛶</button>
+  </nav>
+  <div id="touch" data-active="false">
+    <div class="pad">
+      <span></span>
+      <button data-key="KeyW" aria-label="Adelante">▲</button>
+      <span></span>
+      <button data-key="KeyA" aria-label="Izquierda">◀</button>
+      <button data-key="KeyS" aria-label="Atrás">▼</button>
+      <button data-key="KeyD" aria-label="Derecha">▶</button>
+    </div>
+    <div class="actions">
+      <button data-tap="KeyE">Usar</button>
+      <button data-key="ShiftLeft">Correr</button>
+      <button data-tap="Space">Saltar</button>
+      <button data-tap="KeyV">Cámara</button>
+    </div>
+  </div>
+  <footer>
+    <p hidden></p>
+    <div id="transport" hidden>
+      <input
+        type="range"
+        id="seek"
+        aria-label="Posición del diálogo"
+        min="0"
+        max="100"
+        step=".05"
+        value="0"
+      />
+      <button id="previous" aria-label="Versículo anterior">‹ Anterior</button>
+      <button id="pause">Pausa</button>
+      <button id="forward" aria-label="Versículo siguiente">Siguiente ›</button>
+    </div>
+    <button id="next" disabled>Preparando escena…</button>
+    <button id="begin" hidden></button>
+    <small
+      >WASD / Flechas · caminar　 Mayús · correr　 Arrastrar con clic derecho · mirar　 V ·
+      cámara　 Espacio · saltar　 E · interactuar　 F · pantalla completa</small
+    >
+  </footer>
+  <dialog>
+    <form method="dialog"><button>Cerrar</button></form>
+    <label
+      ><input id="subtitles" type="checkbox" /> Mostrar subtítulos</label
+    >
+    <label>Audio <select id="voiceLang"><option value="es">Español · BLL</option><option value="en">English · WEB</option></select></label>
+    <label>Subtítulos <select id="textLang"><option value="es">Español · BLL</option><option value="en">English · WEB</option></select></label>
+  </dialog>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../node_modules/three/build/three.module.js",
+        "three/addons/": "../node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="game.js"></script>
+</html>

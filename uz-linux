@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [[ ! -d "$ROOT/Web/vendor/three" && ! -d "$ROOT/node_modules/three" ]]; then
+  echo "Instalando dependencias locales (npm ci)..."
+  (cd "$ROOT" && npm ci)
+fi
+exec python3 "$ROOT/Tools/linux_app.py" "$@"

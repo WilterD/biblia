@@ -1,0 +1,17 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 Tools/web.py",
+    "web": "python3 Tools/web.py --open",
+    "build:web": "python3 Tools/web.py --build dist",
+    "linux": "python3 Tools/linux_app.py",
+    "build:art": "blender -b --factory-startup --python-exit-code 1 -P Art/build.py",
+    "test": "node Web/test.js",
+    "render": "node Web/render.js"
+  },
+  "dependencies": {
+    "playwright": "^1.56.1",
+    "three": "^0.175.0"
+  }
+}
